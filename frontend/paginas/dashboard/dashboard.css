@@ -1,0 +1,562 @@
+/* =====================================================================
+   FUT 10 — Dashboard Mobile-First (Paleta Paris Saint-Germain)
+   ===================================================================== */
+
+:root {
+  --psg-navy-950: #061224;
+  --psg-navy-900: #0b1f3a;
+  --psg-navy-800: #122d52;
+  --psg-navy-700: #1b3f6e;
+  --psg-red-600: #c8102e;
+  --psg-red-700: #a60b24;
+  --psg-red-100: #fde8ec;
+  --psg-white: #ffffff;
+  --psg-ice: #eef3f9;
+  --psg-border: #d5dfec;
+  --psg-text: #0b1f3a;
+  --psg-muted: #56687e;
+  --nav-altura: 68px;
+  --raio-card: 16px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body.fut10-app {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+  background-color: var(--psg-ice);
+  color: var(--psg-text);
+  overflow-x: hidden;
+  padding-bottom: calc(var(--nav-altura) + env(safe-area-inset-bottom, 0px) + 16px);
+}
+
+/* Listra Hechter PSG no topo */
+.psg-faixa-topo {
+  height: 5px;
+  background: linear-gradient(
+    90deg,
+    var(--psg-navy-900) 0%,
+    var(--psg-navy-900) 38%,
+    var(--psg-red-600) 38%,
+    var(--psg-red-600) 52%,
+    var(--psg-white) 52%,
+    var(--psg-white) 62%,
+    var(--psg-navy-900) 62%,
+    var(--psg-navy-900) 100%
+  );
+}
+
+/* Cabeçalho azul-marinho PSG */
+.app-header {
+  background: linear-gradient(150deg, var(--psg-navy-950) 0%, var(--psg-navy-900) 100%);
+  color: var(--psg-white);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 4px 14px rgba(6, 18, 36, 0.22);
+}
+
+.app-marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.app-logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--psg-white);
+  border: 2px solid var(--psg-red-600);
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.app-subtitulo {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #b7c8df;
+}
+
+.app-titulo {
+  margin: 1px 0 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.app-usuario {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.usuario-dados {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 0.82rem;
+}
+
+.perfil-tag {
+  margin-top: 2px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: var(--psg-red-600);
+  color: var(--psg-white);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.btn-sair {
+  min-height: 38px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--psg-white);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-sair:active {
+  background: var(--psg-red-600);
+  border-color: var(--psg-red-600);
+}
+
+/* Container centralizado para celular */
+.app-conteudo {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.aviso-banner {
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: var(--psg-red-100);
+  color: var(--psg-red-700);
+  border-left: 4px solid var(--psg-red-600);
+  font-size: 0.83rem;
+  line-height: 1.35;
+}
+
+.bloco-secao {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.secao-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.secao-titulo {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--psg-navy-900);
+}
+
+.btn-atualizar {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--psg-border);
+  background: var(--psg-white);
+  color: var(--psg-navy-900);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-atualizar:active {
+  background: var(--psg-navy-900);
+  color: var(--psg-white);
+}
+
+/* Cards de indicadores (2 colunas no celular) */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.kpi-card {
+  background: var(--psg-white);
+  border: 1px solid var(--psg-border);
+  border-top: 3px solid var(--psg-navy-900);
+  border-radius: var(--raio-card);
+  padding: 12px;
+  box-shadow: 0 4px 12px rgba(11, 31, 58, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kpi-bloco {
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--psg-red-600);
+}
+
+.kpi-titulo {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--psg-muted);
+}
+
+.kpi-valor {
+  margin-top: 2px;
+  font-size: 1.32rem;
+  font-weight: 800;
+  color: var(--psg-navy-900);
+  overflow-wrap: anywhere;
+}
+
+/* Ações rápidas (4 botões estilo app da imagem) */
+.acoes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.acao-tile {
+  min-height: 78px;
+  border-radius: var(--raio-card);
+  padding: 12px 10px;
+  text-decoration: none;
+  color: var(--psg-white);
+  font-size: 0.84rem;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  box-shadow: 0 6px 14px rgba(11, 31, 58, 0.16);
+}
+
+.acao-tile--vermelho {
+  background: linear-gradient(145deg, var(--psg-red-600), var(--psg-red-700));
+}
+
+.acao-tile--azul {
+  background: linear-gradient(145deg, var(--psg-navy-900), var(--psg-navy-700));
+}
+
+.acao-tile:active {
+  transform: scale(0.98);
+}
+
+.acao-icone {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.acao-icone svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* Cards de Administração */
+.admin-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-card {
+  background: var(--psg-white);
+  border: 1px solid var(--psg-border);
+  border-radius: var(--raio-card);
+  padding: 12px 14px;
+  min-height: 58px;
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.admin-card strong {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--psg-navy-900);
+}
+
+.admin-card span {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--psg-muted);
+  margin-top: 2px;
+}
+
+.admin-card .seta {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--psg-red-600);
+}
+
+.admin-card:active {
+  border-color: var(--psg-red-600);
+  background: #fff9fa;
+}
+
+/* =====================================================================
+   Barra Inferior Fixa Estilo App (PSG Navy + Destaque Vermelho)
+   ===================================================================== */
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--nav-altura) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--psg-navy-900);
+  border-top: 2px solid var(--psg-red-600);
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+  z-index: 40;
+  box-shadow: 0 -6px 20px rgba(6, 18, 36, 0.25);
+}
+
+.nav-item {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: #cbd7e8;
+  text-decoration: none;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 2px;
+  cursor: pointer;
+}
+
+.nav-icone {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.nav-item--ativo {
+  background: var(--psg-red-600);
+  color: var(--psg-white);
+}
+
+.nav-item:active {
+  opacity: 0.88;
+}
+
+/* =====================================================================
+   Gaveta Inferior do Botão "Mais"
+   ===================================================================== */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 18, 36, 0.58);
+  z-index: 45;
+}
+
+.bottom-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--nav-altura) + env(safe-area-inset-bottom, 0px));
+  max-width: 520px;
+  margin: 0 auto;
+  background: var(--psg-white);
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+  border-top: 4px solid var(--psg-red-600);
+  padding: 10px 14px 16px;
+  z-index: 50;
+  box-shadow: 0 -14px 32px rgba(6, 18, 36, 0.32);
+  max-height: 72dvh;
+  overflow-y: auto;
+}
+
+.sheet-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: #c4d1e2;
+  margin: 0 auto 10px;
+}
+
+.sheet-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.sheet-topo h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--psg-navy-900);
+}
+
+.btn-fechar-sheet {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--psg-border);
+  background: var(--psg-ice);
+  color: var(--psg-navy-900);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sheet-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sheet-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--psg-border);
+  background: var(--psg-white);
+  text-decoration: none;
+  color: inherit;
+}
+
+.sheet-item.is-atual {
+  border-color: var(--psg-red-600);
+  background: #fff7f8;
+}
+
+.sheet-item strong {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--psg-navy-900);
+}
+
+.sheet-item span {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--psg-muted);
+}
+
+.sheet-badge {
+  min-width: 44px;
+  height: 36px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--psg-navy-900);
+  color: var(--psg-white);
+  font-size: 0.72rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sheet-badge--vermelho {
+  background: var(--psg-red-600);
+}
+
+.is-hidden-by-role {
+  display: none !important;
+}
+
+.btn-atualizar:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* Foco visível para navegação por teclado */
+.acao-tile:focus-visible,
+.admin-card:focus-visible,
+.sheet-item:focus-visible,
+.nav-item:focus-visible,
+.btn-sair:focus-visible,
+.btn-atualizar:focus-visible,
+.btn-fechar-sheet:focus-visible {
+  outline: 3px solid var(--psg-red-600);
+  outline-offset: 2px;
+}
+
+.nav-item:focus-visible {
+  outline-color: var(--psg-white);
+  outline-offset: -4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acao-tile:active {
+    transform: none;
+  }
+}
+
+/* Adaptação para notebook */
+@media (min-width: 820px) {
+  .app-conteudo {
+    max-width: 980px;
+    padding: 20px;
+    gap: 22px;
+  }
+
+  .kpi-grid,
+  .acoes-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .admin-lista {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .bottom-nav {
+    max-width: 680px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-radius: 16px 16px 0 0;
+    border-left: 1px solid rgba(255, 255, 255, 0.15);
+    border-right: 1px solid rgba(255, 255, 255, 0.15);
+  }
+}

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FUT 10 — Painel</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0b1f3a" />
+  <link rel="stylesheet" href="./dashboard.css" />
+</head>
+<body class="fut10-app">
+  <div class="psg-faixa-topo" aria-hidden="true"></div>
+
+  <!-- Cabeçalho compacto estilo app -->
+  <header class="app-header">
+    <div class="app-marca">
+      <img
+        src="../../compartilhado/imagens/logo/logo.png"
+        alt="Escudo FUT 10"
+        class="app-logo"
+      />
+      <div>
+        <span class="app-subtitulo">FUT 10 • ESCOLINHA</span>
+        <h1 class="app-titulo">Painel Principal</h1>
+      </div>
+    </div>
+
+    <div class="app-usuario">
+      <div class="usuario-dados">
+        <strong id="usuario-nome">—</strong>
+        <span id="usuario-perfil" class="perfil-tag">—</span>
+      </div>
+      <button type="button" id="btn-sair" class="btn-sair" aria-label="Sair do sistema">
+        Sair
+      </button>
+    </div>
+  </header>
+
+  <!-- Conteúdo principal rolável -->
+  <main class="app-conteudo">
+    <div id="dash-aviso" class="aviso-banner" role="status" aria-live="polite" hidden></div>
+
+    <!-- Indicadores alimentados por dashboard_componentes -->
+    <section class="bloco-secao" aria-labelledby="tit-indicadores">
+      <div class="secao-cabecalho">
+        <h2 id="tit-indicadores" class="secao-titulo">Resumo da Escolinha</h2>
+        <button type="button" id="btn-atualizar" class="btn-atualizar">Atualizar</button>
+      </div>
+      <div id="grid-componentes" class="kpi-grid"></div>
+    </section>
+
+    <!-- Ações rápidas de toque fácil -->
+    <section class="bloco-secao" aria-labelledby="tit-acoes">
+      <h2 id="tit-acoes" class="secao-titulo">Ações Rápidas</h2>
+      <div class="acoes-grid">
+        <a
+          class="acao-tile acao-tile--vermelho"
+          href="../cantina-estoque/vendas/realizar-venda/realizar-venda.html"
+          data-permissao="CANTINA_VENDER"
+        >
+          <span class="acao-icone" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+            </svg>
+          </span>
+          <span>Nova Venda</span>
+        </a>
+
+        <a
+          class="acao-tile acao-tile--azul"
+          href="../frequencia-chamada/fazer-chamada/fazer-chamada.html"
+          data-permissao="CHAMADA_FAZER"
+        >
+          <span class="acao-icone" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+            </svg>
+          </span>
+          <span>Fazer Chamada</span>
+        </a>
+
+        <a
+          class="acao-tile acao-tile--azul"
+          href="../financeiro/recebimentos/recebimentos.html"
+          data-permissao="MENSALIDADE_RECEBER"
+        >
+          <span class="acao-icone" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+            </svg>
+          </span>
+          <span>Receber Mês</span>
+        </a>
+
+        <a
+          class="acao-tile acao-tile--vermelho"
+          href="../controle-caixa/caixa-atual/caixa-atual.html"
+          data-permissao="CAIXA_ABRIR_FECHAR"
+        >
+          <span class="acao-icone" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            </svg>
+          </span>
+          <span>Caixa do Dia</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Atalhos de Administração e Sistema (Família 07) -->
+    <section class="bloco-secao" aria-labelledby="tit-admin">
+      <h2 id="tit-admin" class="secao-titulo">Administração e Sistema</h2>
+      <div class="admin-lista">
+        <a class="admin-card" href="../administracao-sistema/usuarios/usuarios.html" data-permissao="USUARIOS_GERENCIAR">
+          <div>
+            <strong>Usuários e Permissões</strong>
+            <span>Contas, perfis e liberações individuais</span>
+          </div>
+          <span class="seta" aria-hidden="true">›</span>
+        </a>
+        <a class="admin-card" href="../administracao-sistema/configuracoes/configuracoes.html" data-permissao="PRECO_ALTERAR">
+          <div>
+            <strong>Configurações Gerais</strong>
+            <span>Valores de mensalidades, limite de fiado e regras</span>
+          </div>
+          <span class="seta" aria-hidden="true">›</span>
+        </a>
+        <a class="admin-card" href="../administracao-sistema/componentes-dashboard/componentes-dashboard.html" data-permissao="USUARIOS_GERENCIAR">
+          <div>
+            <strong>Painel e Componentes</strong>
+            <span>Blocos exibidos na tela inicial</span>
+          </div>
+          <span class="seta" aria-hidden="true">›</span>
+        </a>
+        <a class="admin-card" href="../administracao-sistema/auditoria/auditoria.html" data-permissao="USUARIOS_GERENCIAR">
+          <div>
+            <strong>Auditoria e Acessos</strong>
+            <span>Histórico de alterações e logins</span>
+          </div>
+          <span class="seta" aria-hidden="true">›</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fundo escuro do menu "Mais" -->
+  <div id="menu-mais-backdrop" class="sheet-backdrop" hidden></div>
+
+  <!-- Gaveta inferior aberta ao tocar em "Mais" -->
+  <aside
+    id="menu-mais-sheet"
+    class="bottom-sheet"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titulo-menu-mais"
+    hidden
+  >
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-topo">
+      <h2 id="titulo-menu-mais">Todas as Áreas</h2>
+      <button type="button" id="btn-fechar-mais" class="btn-fechar-sheet" aria-label="Fechar menu">
+        Fechar
+      </button>
+    </div>
+
+    <div class="sheet-lista">
+      <a class="sheet-item is-atual" href="./dashboard.html">
+        <span class="sheet-badge sheet-badge--vermelho">INÍCIO</span>
+        <div>
+          <strong>Painel</strong>
+          <span>Resumo e indicadores da escolinha</span>
+        </div>
+      </a>
+
+      <a class="sheet-item" href="../gestao-esportiva/turmas/lista-turmas/lista-turmas.html" data-permissao="MATRICULA_GERENCIAR">
+        <span class="sheet-badge">02</span>
+        <div>
+          <strong>Gestão Esportiva</strong>
+          <span>Categorias, turmas, horários, calendário e alertas</span>
+        </div>
+      </a>
+
+      <a class="sheet-item" href="../controle-caixa/caixa-atual/caixa-atual.html" data-permissao="CAIXA_ABRIR_FECHAR">
+        <span class="sheet-badge">06</span>
+        <div>
+          <strong>Controle de Caixa</strong>
+          <span>Abrir, consultar, fechar e reabrir caixa</span>
+        </div>
+      </a>
+
+      <a class="sheet-item" href="../administracao-sistema/usuarios/usuarios.html" data-permissao="USUARIOS_GERENCIAR">
+        <span class="sheet-badge">07</span>
+        <div>
+          <strong>Administração e Sistema</strong>
+          <span>Usuários, permissões, configurações e auditoria</span>
+        </div>
+      </a>
+
+      <a class="sheet-item" href="../administracao-sistema/relatorios/relatorios.html" data-permissao="RELATORIOS_VER">
+        <span class="sheet-badge">REL</span>
+        <div>
+          <strong>Relatórios</strong>
+          <span>Consultas financeiras, frequência e estoque</span>
+        </div>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Barra inferior fixa estilo app (Cantina em 1º lugar, Painel dentro de Mais) -->
+  <nav class="bottom-nav" aria-label="Navegação principal">
+    <a
+      class="nav-item"
+      href="../cantina-estoque/vendas/realizar-venda/realizar-venda.html"
+      data-permissao="CANTINA_VENDER"
+    >
+      <svg class="nav-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+      </svg>
+      <span>Cantina</span>
+    </a>
+
+    <a
+      class="nav-item"
+      href="../alunos-familias/lista-alunos/lista-alunos.html"
+      data-permissao="ALUNO_CADASTRAR"
+    >
+      <svg class="nav-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+      <span>Alunos</span>
+    </a>
+
+    <a
+      class="nav-item"
+      href="../frequencia-chamada/fazer-chamada/fazer-chamada.html"
+      data-permissao="CHAMADA_FAZER"
+    >
+      <svg class="nav-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M9 11l3 3L22 4"/>
+        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+      </svg>
+      <span>Chamada</span>
+    </a>
+
+    <a
+      class="nav-item"
+      href="../financeiro/visao-financeira/visao-financeira.html"
+      data-permissao="MENSALIDADE_VER"
+    >
+      <svg class="nav-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="2" y="5" width="20" height="14" rx="2"/>
+        <line x1="2" y1="10" x2="22" y2="10"/>
+      </svg>
+      <span>Financeiro</span>
+    </a>
+
+    <button
+      type="button"
+      id="btn-menu-mais"
+      class="nav-item nav-item--ativo"
+      aria-expanded="false"
+      aria-controls="menu-mais-sheet"
+    >
+      <svg class="nav-icone" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+      </svg>
+      <span>Mais</span>
+    </button>
+  </nav>
+
+  <script src="./dashboard.js" defer></script>
+</body>
+</html>

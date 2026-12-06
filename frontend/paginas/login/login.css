@@ -1,0 +1,344 @@
+/* =====================================================================
+   FUT 10 — Tela de Login (Identidade Logo FUT 10 / Paleta PSG)
+   ===================================================================== */
+
+:root {
+  --psg-navy-950: #061224;
+  --psg-navy-900: #0b1f3a; /* Azul-marinho do escudo FUT 10 / PSG */
+  --psg-navy-800: #122d52;
+  --psg-navy-700: #1b3f6e;
+  --psg-red-600: #c8102e;  /* Vermelho do "T" central / Hechter PSG */
+  --psg-red-700: #a60b24;
+  --psg-red-100: #fde8ec;
+  --psg-white: #ffffff;
+  --psg-ice: #f4f7fb;
+  --psg-border: #d5dfec;
+  --psg-text-main: #0b1f3a;
+  --psg-text-muted: #52647a;
+  --psg-success-bg: #e7f6ed;
+  --psg-success-text: #146c38;
+  --psg-shadow: 0 20px 45px rgba(6, 18, 36, 0.38);
+  --radius-card: 16px;
+  --radius-input: 10px;
+  --transition-fast: 0.2s ease;
+}
+
+.psg-login-page {
+  min-height: 100vh;  /* fallback para navegadores sem dvh */
+  min-height: 100dvh;
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+  color: var(--psg-text-main);
+  background:
+    radial-gradient(circle at 15% 15%, rgba(200, 16, 46, 0.22), transparent 42%),
+    radial-gradient(circle at 85% 85%, rgba(27, 63, 110, 0.55), transparent 48%),
+    linear-gradient(160deg, var(--psg-navy-950) 0%, var(--psg-navy-900) 55%, var(--psg-navy-800) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  position: relative;
+}
+
+/* Faixa vertical inspirada na listra central (Hechter) do PSG */
+.psg-stripe-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--psg-navy-900) 0%,
+    var(--psg-navy-900) 38%,
+    var(--psg-red-600) 38%,
+    var(--psg-red-600) 52%,
+    var(--psg-white) 52%,
+    var(--psg-white) 62%,
+    var(--psg-navy-900) 62%,
+    var(--psg-navy-900) 100%
+  );
+  z-index: 10;
+}
+
+.login-wrapper {
+  width: 100%;
+  max-width: 420px;
+}
+
+.login-card {
+  background-color: var(--psg-white);
+  border-radius: var(--radius-card);
+  box-shadow: var(--psg-shadow);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 32px 28px 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Detalhe vermelho superior discreto no cartão */
+.login-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--psg-navy-900), var(--psg-red-600), var(--psg-navy-900));
+}
+
+.login-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.logo-badge {
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  padding: 4px;
+  background: var(--psg-white);
+  border: 3px solid var(--psg-navy-900);
+  box-shadow:
+    0 0 0 2px var(--psg-red-600),
+    0 10px 22px rgba(11, 31, 58, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+.login-tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--psg-red-600);
+  background-color: var(--psg-red-100);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+
+.login-title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--psg-navy-900);
+}
+
+.login-subtitle {
+  margin: 6px 0 0;
+  font-size: 0.92rem;
+  color: var(--psg-text-muted);
+}
+
+/* Mensagens de alerta / feedback */
+.login-feedback {
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: var(--radius-input);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  background-color: var(--psg-red-100);
+  color: var(--psg-red-700);
+  border-left: 4px solid var(--psg-red-600);
+}
+
+.login-feedback--sucesso {
+  background-color: var(--psg-success-bg);
+  color: var(--psg-success-text);
+  border-left-color: var(--psg-success-text);
+}
+
+.login-feedback[hidden] {
+  display: none;
+}
+
+/* Formulário */
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.form-label {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--psg-navy-900);
+}
+
+.btn-toggle-senha {
+  background: none;
+  border: none;
+  padding: 2px 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--psg-red-600);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.btn-toggle-senha:hover {
+  background-color: var(--psg-red-100);
+  color: var(--psg-red-700);
+}
+
+.form-input {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 1rem; /* 16px: evita zoom automático no iOS Safari */
+  color: var(--psg-text-main);
+  background-color: var(--psg-ice);
+  border: 1.5px solid var(--psg-border);
+  border-radius: var(--radius-input);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+}
+
+.form-input::placeholder {
+  color: #66778d; /* contraste melhor */
+}
+
+.form-input:hover {
+  border-color: var(--psg-navy-700);
+}
+
+.form-input:focus {
+  outline: 2px solid transparent; /* visível no modo de alto contraste */
+  background-color: var(--psg-white);
+  border-color: var(--psg-navy-900);
+  box-shadow: 0 0 0 3px rgba(11, 31, 58, 0.35);
+}
+
+.form-input[aria-invalid="true"] {
+  border-color: var(--psg-red-600);
+  background-color: #fffafa;
+  box-shadow: 0 0 0 3px rgba(200, 16, 46, 0.14);
+}
+
+.form-hint {
+  font-size: 0.78rem;
+  color: var(--psg-text-muted);
+}
+
+.form-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--psg-text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkbox-label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--psg-red-600);
+  cursor: pointer;
+}
+
+/* Botão principal PSG (Azul-marinho com destaque vermelho no hover) */
+.btn-psg-primary {
+  width: 100%;
+  padding: 13px 18px;
+  margin-top: 4px;
+  border: none;
+  border-radius: var(--radius-input);
+  background: linear-gradient(135deg, var(--psg-navy-900) 0%, var(--psg-navy-700) 100%);
+  color: var(--psg-white);
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(11, 31, 58, 0.25);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
+}
+
+.btn-psg-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--psg-red-600) 0%, var(--psg-red-700) 100%);
+  box-shadow: 0 10px 22px rgba(200, 16, 46, 0.3);
+  transform: translateY(-1px);
+}
+
+.btn-psg-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-psg-primary:focus-visible,
+.btn-toggle-senha:focus-visible,
+.checkbox-label input[type="checkbox"]:focus-visible {
+  outline: 2.5px solid var(--psg-red-600);
+  outline-offset: 2px;
+}
+
+.btn-psg-primary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.login-footer {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--psg-border);
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--psg-text-muted);
+}
+
+.login-footer p {
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .login-card {
+    padding: 26px 20px 20px;
+  }
+
+  .logo-badge {
+    width: 84px;
+    height: 84px;
+  }
+
+  .login-title {
+    font-size: 1.55rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+
+  .btn-psg-primary:hover:not(:disabled) {
+    transform: none;
+  }
+}

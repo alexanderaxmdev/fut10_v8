@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FUT 10 — Acesso ao Sistema</title>
+  <meta name="robots" content="noindex, nofollow" />
+
+  <!-- Estilos compartilhados do projeto (ajuste o caminho se necessário) -->
+  <link rel="stylesheet" href="../../compartilhado/css/reset.css" />
+  <link rel="stylesheet" href="../../compartilhado/css/variaveis.css" />
+  <link rel="stylesheet" href="./login.css" />
+</head>
+<body class="psg-login-page">
+  <!-- Faixa superior estilo PSG (azul marinho + listra central vermelha/branca) -->
+  <div class="psg-stripe-bar" aria-hidden="true"></div>
+
+  <main class="login-wrapper" aria-labelledby="titulo-login">
+    <section class="login-card">
+      <header class="login-header">
+        <div class="logo-badge">
+          <img
+            src="../../compartilhado/imagens/logo/logo.png"
+            alt="Escudo FUT 10 — Desde 10/04/2015"
+            class="login-logo"
+            width="88"
+            height="88"
+          />
+        </div>
+        <span class="login-tag">Sistema de Gestão Esportiva</span>
+        <h1 id="titulo-login" class="login-title">FUT 10</h1>
+        <p class="login-subtitle">Entre com suas credenciais de acesso</p>
+      </header>
+
+      <!-- Área de feedback (erros de validação, credenciais inválidas ou bloqueio) -->
+      <div
+        id="login-feedback"
+        class="login-feedback"
+        role="alert"
+        hidden
+      ></div>
+
+      <!--
+        Coerência com o banco (SQL_FUT10.sql):
+        - public.login.usuario: varchar(60), btrim >= 3 e índice único em lower(usuario)
+          (o login NÃO diferencia maiúsculas de minúsculas).
+        - public.login.senha_hash: só hash; o banco não impõe regra de tamanho para a senha,
+          por isso a tela de login não valida tamanho mínimo da senha (isso é regra de cadastro).
+        - public.usuario.perfil: ADMIN | PROFESSOR | OPERADOR; public.usuario.ativo precisa ser true.
+      -->
+      <form
+        id="form-login"
+        class="login-form"
+        action="/api/auth/login"
+        method="POST"
+        novalidate
+      >
+        <div class="form-group">
+          <label for="usuario" class="form-label">Usuário</label>
+          <input
+            type="text"
+            id="usuario"
+            name="usuario"
+            class="form-input"
+            placeholder="Digite seu usuário"
+            minlength="3"
+            maxlength="60"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            required
+            aria-describedby="ajuda-usuario"
+          />
+          <small id="ajuda-usuario" class="form-hint">
+            De 3 a 60 caracteres. Não diferencia maiúsculas de minúsculas.
+          </small>
+        </div>
+
+        <div class="form-group">
+          <div class="label-row">
+            <label for="senha" class="form-label">Senha</label>
+            <button
+              type="button"
+              id="toggle-senha"
+              class="btn-toggle-senha"
+              aria-controls="senha"
+            >
+              Mostrar
+            </button>
+          </div>
+          <input
+            type="password"
+            id="senha"
+            name="senha"
+            class="form-input"
+            placeholder="Digite sua senha"
+            maxlength="128"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+
+        <div class="form-options">
+          <label class="checkbox-label">
+            <input type="checkbox" id="lembrar-usuario" name="lembrarUsuario" />
+            <span>Lembrar usuário neste dispositivo</span>
+          </label>
+        </div>
+
+        <button type="submit" id="btn-entrar" class="btn-psg-primary">
+          <span class="btn-text">Entrar</span>
+        </button>
+      </form>
+
+      <footer class="login-footer">
+        <p>FUT 10 • Desde 10/04/2015</p>
+      </footer>
+    </section>
+  </main>
+
+  <script src="./login.js" defer></script>
+</body>
+</html>
