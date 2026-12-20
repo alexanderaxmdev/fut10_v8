@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FUT10 — Financeiro</title>
+  <link rel="stylesheet" href="./financeiro.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <img src="./logo.png" alt="Logo FUT10" class="brand-logo" />
+      <div class="topbar-title">
+        <h1>FUT10 • Financeiro</h1>
+        <small>Mensalidades, Pagamentos, Alocações, Estornos, Descontos e Planos</small>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="tabs" role="tablist" aria-label="Telas do Financeiro">
+      <button class="tab-btn" role="tab" aria-selected="true" data-tab="visao">Visão Geral</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="mensalidades">Mensalidades</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="receber">Receber & Alocar</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="estornos">Estornos</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="descontos">Descontos</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="planos">Planos</button>
+    </nav>
+
+    <!-- 1. VISÃO GERAL & INADIMPLÊNCIA -->
+    <section id="panel-visao" class="panel active">
+      <div class="kpi-grid">
+        <article class="kpi"><span>Recebido no mês</span><strong id="kpi-recebido">R$ 0,00</strong></article>
+        <article class="kpi"><span>A receber (aberto/parcial)</span><strong id="kpi-aberto">R$ 0,00</strong></article>
+        <article class="kpi danger"><span>Inadimplência (atrasadas)</span><strong id="kpi-atrasado">R$ 0,00</strong></article>
+        <article class="kpi"><span>Estornos no mês</span><strong id="kpi-estorno">R$ 0,00</strong></article>
+      </div>
+
+      <div class="card">
+        <h2>Ações rápidas do PostgreSQL</h2>
+        <div class="grid-form cols-3">
+          <button class="btn btn-primary" id="btn-gerar-competencia">Gerar mensalidades da competência</button>
+          <button class="btn btn-ghost" id="btn-recalcular-status">Recalcular status (dias úteis)</button>
+          <a class="btn btn-ghost" href="../caixa/caixa.html" style="text-align:center;text-decoration:none;">Abrir / Ver Caixa Diário</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Inadimplência (mensalidade)</h2>
+        <div class="table-wrap">
+          <table id="tbl-inadimplencia">
+            <thead>
+              <tr><th>Aluno</th><th>Competência</th><th>Vencimento</th><th>Devido</th><th>Status</th><th>Ação</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. MENSALIDADES (mensalidade + ajuste manual / faixa) -->
+    <section id="panel-mensalidades" class="panel">
+      <div class="card">
+        <h2>Filtros de mensalidade</h2>
+        <div class="grid-form cols-3">
+          <label>Competência <input type="month" id="filtro-competencia" /></label>
+          <label>Status
+            <select id="filtro-status">
+              <option value="">Todos</option>
+              <option value="ABERTA">ABERTA</option>
+              <option value="PARCIALMENTE_PAGA">PARCIALMENTE_PAGA</option>
+              <option value="ATRASADA">ATRASADA</option>
+              <option value="PAGA">PAGA</option>
+              <option value="CANCELADA">CANCELADA</option>
+            </select>
+          </label>
+          <label>Buscar aluno <input type="search" id="filtro-aluno" placeholder="Nome ou CPF" /></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Mensalidades</h2>
+        <div class="table-wrap">
+          <table id="tbl-mensalidades">
+            <thead>
+              <tr>
+                <th>Aluno</th><th>Competência</th><th>Base</th><th>Desconto</th>
+                <th>Devido</th><th>Manual?</th><th>Vencimento</th><th>Status</th><th>Ações</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <form class="card" id="form-ajuste-manual">
+        <h2>Definir valor manual (exceção / 1º mês)</h2>
+        <div class="grid-form cols-3">
+          <label>ID da mensalidade <input type="text" name="mensalidade_id" required /></label>
+          <label>Novo valor (R$) <input type="number" step="0.01" min="0" name="valor" required /></label>
+          <label>Motivo <input type="text" name="motivo" required placeholder="Ex.: entrada dia 22" /></label>
+        </div>
+        <div style="margin-top:12px;">
+          <button class="btn btn-primary" type="submit">Aplicar valor manual</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 3. RECEBER & ALOCAR (pagamento + pagamento_mensalidade) -->
+    <section id="panel-receber" class="panel">
+      <form class="card" id="form-pagamento">
+        <h2>Registrar pagamento (pagamento)</h2>
+        <div class="grid-form cols-3">
+          <label>Caixa aberto (caixa_id) <input type="text" name="caixa_id" required /></label>
+          <label>Responsável (responsavel_id) <input type="text" name="responsavel_id" /></label>
+          <label>Valor recebido (R$) <input type="number" step="0.01" min="0.01" name="valor" required /></label>
+          <label>Forma de pagamento
+            <select name="forma_pagamento" required>
+              <option value="PIX">PIX</option>
+              <option value="DINHEIRO">DINHEIRO</option>
+              <option value="DEBITO">DEBITO</option>
+              <option value="CREDITO">CREDITO</option>
+            </select>
+          </label>
+          <label>Data do pagamento <input type="datetime-local" name="data_pagamento" /></label>
+          <label>Observação <input type="text" name="observacao" /></label>
+        </div>
+        <div style="margin-top:12px;">
+          <button class="btn btn-primary" type="submit">Confirmar pagamento</button>
+        </div>
+      </form>
+
+      <form class="card" id="form-alocacao">
+        <h2>Alocar pagamento em mensalidade (pagamento_mensalidade)</h2>
+        <div class="grid-form cols-3">
+          <label>ID do pagamento <input type="text" name="pagamento_id" required /></label>
+          <label>ID da mensalidade <input type="text" name="mensalidade_id" required /></label>
+          <label>Valor alocado (R$) <input type="number" step="0.01" min="0.01" name="valor_alocado" required /></label>
+        </div>
+        <div style="margin-top:12px;">
+          <button class="btn btn-primary" type="submit">Alocar valor</button>
+        </div>
+      </form>
+
+      <div class="card">
+        <h2>Histórico de pagamentos e alocações</h2>
+        <div class="table-wrap">
+          <table id="tbl-pagamentos">
+            <thead>
+              <tr><th>Data</th><th>Responsável</th><th>Forma</th><th>Valor</th><th>Alocado</th><th>Status</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ESTORNOS (estorno) -->
+    <section id="panel-estornos" class="panel">
+      <form class="card" id="form-estorno">
+        <h2>Registrar estorno (estorno)</h2>
+        <div class="grid-form cols-3">
+          <label>ID do pagamento <input type="text" name="pagamento_id" required /></label>
+          <label>Valor do estorno (R$) <input type="number" step="0.01" min="0.01" name="valor" required /></label>
+          <label>Motivo (obrigatório) <input type="text" name="motivo" required /></label>
+        </div>
+        <div style="margin-top:12px;">
+          <button class="btn btn-danger" type="submit">Autorizar estorno</button>
+        </div>
+      </form>
+
+      <div class="card">
+        <h2>Histórico de estornos</h2>
+        <div class="table-wrap">
+          <table id="tbl-estornos">
+            <thead>
+              <tr><th>Data</th><th>Pagamento</th><th>Valor</th><th>Motivo</th><th>Usuário</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. DESCONTOS (desconto_aluno) -->
+    <section id="panel-descontos" class="panel">
+      <form class="card" id="form-desconto">
+        <h2>Conceder desconto ao aluno (desconto_aluno)</h2>
+        <div class="grid-form cols-3">
+          <label>ID do aluno <input type="text" name="aluno_id" required /></label>
+          <label>Tipo
+            <select name="tipo" id="desconto-tipo" required>
+              <option value="FIXO">FIXO (R$)</option>
+              <option value="PERCENTUAL">PERCENTUAL (%)</option>
+            </select>
+          </label>
+          <label id="campo-valor-fixo">Valor fixo (R$) <input type="number" step="0.01" min="0" name="valor_fixo" /></label>
+          <label id="campo-percentual" style="display:none;">Percentual (%) <input type="number" step="0.01" min="0" max="100" name="percentual" /></label>
+          <label>Data início <input type="date" name="data_inicio" required /></label>
+          <label>Data fim <input type="date" name="data_fim" /></label>
+          <label>Motivo <input type="text" name="motivo" /></label>
+        </div>
+        <div style="margin-top:12px;">
+          <button class="btn btn-primary" type="submit">Salvar desconto</button>
+        </div>
+      </form>
+
+      <div class="card">
+        <h2>Descontos cadastrados</h2>
+        <div class="table-wrap">
+          <table id="tbl-descontos">
+            <thead>
+              <tr><th>Aluno</th><th>Tipo</th><th>Valor</th><th>Vigência</th><th>Ativo</th><th>Motivo</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. PLANOS (plano_mensalidade) -->
+    <section id="panel-planos" class="panel">
+      <form class="card" id="form-plano">
+        <h2>Cadastrar / atualizar plano (plano_mensalidade)</h2>
+        <div class="grid-form cols-3">
+          <label>Nome <input type="text" name="nome" required placeholder="Ex.: 1 vez por semana" /></label>
+          <label>Sessões/semana <input type="number" min="1" max="7" name="sessoes_semana" required /></label>
+          <label>Até dia 10 (R$) <input type="number" step="0.01" min="0" name="valor_dia_10" required /></label>
+          <label>Dia 11 a 20 (R$) <input type="number" step="0.01" min="0" name="valor_dia_20" required /></label>
+          <label>A partir do dia 21 (R$) <input type="number" step="0.01" min="0" name="valor_dia_21" required /></label>
+          <label>Status
+            <select name="ativo">
+              <option value="true">Ativo</option>
+              <option value="false">Inativo</option>
+            </select>
+          </label>
+        </div>
+        <div style="margin-top:12px;">
+          <button class="btn btn-primary" type="submit">Salvar plano</button>
+        </div>
+      </form>
+
+      <div class="card">
+        <h2>Planos de mensalidade</h2>
+        <div class="table-wrap">
+          <table id="tbl-planos">
+            <thead>
+              <tr><th>Nome</th><th>Sessões/sem</th><th>Até dia 10</th><th>Dia 11–20</th><th>Dia 21+</th><th>Ativo</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="./financeiro.js"></script>
+</body>
+</html>

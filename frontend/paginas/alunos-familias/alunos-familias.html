@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FUT10 • Alunos e Famílias</title>
+  <link rel="stylesheet" href="./alunos-familias.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Faixa superior estilo PSG -->
+    <div class="top-stripe" aria-hidden="true">
+      <span class="stripe-navy"></span>
+      <span class="stripe-red"></span>
+      <span class="stripe-white"></span>
+      <span class="stripe-red"></span>
+      <span class="stripe-navy"></span>
+    </div>
+
+    <!-- Cabeçalho Mobile First -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="crest-badge" aria-hidden="true">
+          <span class="crest-ring">FUT10</span>
+        </div>
+        <div class="brand-text">
+          <span class="brand-kicker">FAMÍLIA 01 • ESCOLINHA</span>
+          <h1 class="page-title" id="subpageTitle">Lista de Alunos</h1>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-ghost-light btn-sm" id="btnResetDemo" title="Restaurar dados iniciais de teste">
+          Demo
+        </button>
+        <a href="../dashboard/dashboard.html" class="btn btn-ghost-light btn-sm">
+          Painel
+        </a>
+      </div>
+    </header>
+
+    <!-- Navegação das 5 Subpáginas -->
+    <nav class="subnav" aria-label="Subpáginas de Alunos e Famílias">
+      <button type="button" class="subnav-btn is-active" data-subpage="lista">
+        Lista
+      </button>
+      <button type="button" class="subnav-btn" data-subpage="cadastro-aluno">
+        + Aluno
+      </button>
+      <button type="button" class="subnav-btn" data-subpage="responsaveis">
+        Responsáveis
+      </button>
+      <button type="button" class="subnav-btn" data-subpage="familias">
+        Famílias
+      </button>
+      <button type="button" class="subnav-btn" data-subpage="ficha">
+        Ficha
+      </button>
+    </nav>
+
+    <!-- Barra de feedback / mensagens de erro ou sucesso -->
+    <div id="feedbackBanner" class="feedback-banner is-hidden" role="alert" aria-live="polite"></div>
+
+    <!-- Conteúdo Principal -->
+    <main class="main-content">
+      <!-- ============================================================
+           SUBPÁGINA 1: LISTA DE ALUNOS
+      ============================================================ -->
+      <section id="subpage-lista" class="subpage is-active" aria-labelledby="subpageTitle">
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <span class="kpi-label">Alunos Ativos</span>
+            <strong class="kpi-value" id="kpiAlunosAtivos">0</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Inativos</span>
+            <strong class="kpi-value" id="kpiAlunosInativos">0</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Famílias</span>
+            <strong class="kpi-value" id="kpiFamilias">0</strong>
+          </article>
+        </div>
+
+        <div class="card filter-card">
+          <div class="field-group">
+            <label for="buscaAlunoInput">Buscar por nome ou CPF</label>
+            <input
+              type="search"
+              id="buscaAlunoInput"
+              placeholder="Ex.: Lucas ou 12345678901"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="filter-row">
+            <div class="field-group">
+              <label for="filtroStatusAluno">Status</label>
+              <select id="filtroStatusAluno">
+                <option value="TODOS">Todos</option>
+                <option value="ATIVO" selected>Ativos (ATIVO)</option>
+                <option value="INATIVO">Inativos (INATIVO)</option>
+              </select>
+            </div>
+
+            <button type="button" class="btn btn-primary" id="btnIrNovoAluno">
+              + Novo Aluno
+            </button>
+          </div>
+        </div>
+
+        <div id="listaAlunosContainer" class="cards-stack"></div>
+      </section>
+
+      <!-- ============================================================
+           SUBPÁGINA 2: CADASTRO / EDIÇÃO DE ALUNO (public.aluno)
+      ============================================================ -->
+      <section id="subpage-cadastro-aluno" class="subpage">
+        <form id="formAluno" class="card form-card" novalidate>
+          <div class="card-header">
+            <div>
+              <span class="card-tag">TABELA: public.aluno</span>
+              <h2 id="formAlunoTitulo">Cadastrar Novo Aluno</h2>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnCancelarEdicaoAluno">
+              Limpar
+            </button>
+          </div>
+
+          <p class="helper-note">
+            Campos com <strong>*</strong> são obrigatórios no banco de dados (<code>chk_aluno_obrigatorios</code> e CPF de 11 dígitos).
+          </p>
+
+          <input type="hidden" id="alunoId" name="id" />
+
+          <div class="field-group">
+            <label for="alunoNomeCompleto">Nome completo *</label>
+            <input
+              type="text"
+              id="alunoNomeCompleto"
+              name="nome_completo"
+              maxlength="200"
+              required
+              placeholder="Nome completo do aluno"
+            />
+          </div>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="alunoDataNascimento">Data de nascimento *</label>
+              <input
+                type="date"
+                id="alunoDataNascimento"
+                name="data_nascimento"
+                required
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="alunoCpf">CPF (11 dígitos) *</label>
+              <input
+                type="text"
+                id="alunoCpf"
+                name="cpf"
+                inputmode="numeric"
+                maxlength="14"
+                required
+                placeholder="Somente números (11 dígitos)"
+              />
+              <small class="field-hint">O banco exige exatamente 11 dígitos numéricos únicos.</small>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="alunoStatus">Status do aluno *</label>
+              <select id="alunoStatus" name="status" required>
+                <option value="ATIVO" selected>ATIVO</option>
+                <option value="INATIVO">INATIVO</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="alunoPeDominante">Pé dominante</label>
+              <select id="alunoPeDominante" name="pe_dominante">
+                <option value="">Não informado</option>
+                <option value="DIREITO">DIREITO</option>
+                <option value="ESQUERDO">ESQUERDO</option>
+                <option value="AMBIDESTRO">AMBIDESTRO</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="alunoHabilidade">Habilidade (1 a 5 estrelas)</label>
+              <select id="alunoHabilidade" name="habilidade_estrelas">
+                <option value="">Não avaliado</option>
+                <option value="1">1 estrela</option>
+                <option value="2">2 estrelas</option>
+                <option value="3">3 estrelas</option>
+                <option value="4">4 estrelas</option>
+                <option value="5">5 estrelas</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+  <label for="alunoFotoArquivo">Foto do aluno *</label>
+  <input
+    type="file"
+    id="alunoFotoArquivo"
+    name="foto"
+    accept="image/png,image/jpeg,image/webp,image/gif"
+  />
+  <input type="hidden" id="alunoFotoUrl" name="foto_url" />
+  <small class="field-hint">Escolha uma imagem (JPG, PNG ou WEBP). Na edição, só selecione se quiser trocar a foto.</small>
+  <img
+    id="alunoFotoPreview"
+    alt="Prévia da foto do aluno"
+    style="display:none; width:72px; height:72px; object-fit:cover; border-radius:50%; margin-top:8px; border:2px solid var(--psg-navy);"
+  />
+</div>
+
+          <div class="field-group">
+            <label for="alunoEndereco">Endereço completo *</label>
+            <textarea
+              id="alunoEndereco"
+              name="endereco"
+              rows="2"
+              required
+              placeholder="Rua, número, bairro, cidade"
+            ></textarea>
+          </div>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="alunoContatoEmergencia">Contato de emergência *</label>
+              <input
+                type="text"
+                id="alunoContatoEmergencia"
+                name="contato_emergencia"
+                maxlength="150"
+                required
+                placeholder="Nome de quem avisar em emergência"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="alunoTelefoneEmergencia">Telefone de emergência *</label>
+              <input
+                type="tel"
+                id="alunoTelefoneEmergencia"
+                name="telefone_emergencia"
+                maxlength="20"
+                required
+                placeholder="Ex.: (16) 99999-0000"
+              />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="alunoInformacoesSaude">Informações de saúde *</label>
+            <textarea
+              id="alunoInformacoesSaude"
+              name="informacoes_saude"
+              rows="3"
+              required
+              placeholder="Alergias, asma, restrições médicas ou 'Nenhuma restrição informada'"
+            ></textarea>
+            <small class="field-hint">Obrigatório não vazio no banco (<code>informacoes_saude</code>).</small>
+          </div>
+
+          <hr class="section-divider" />
+
+          <h3 class="subsection-title">Vínculos iniciais (opcional ao cadastrar)</h3>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="alunoFamiliaInicial">Família (<code>familia_aluno</code>)</label>
+              <select id="alunoFamiliaInicial" name="familia_id">
+                <option value="">Sem família vinculada agora</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="alunoResponsavelInicial">Responsável (<code>aluno_responsavel</code>)</label>
+              <select id="alunoResponsavelInicial" name="responsavel_id">
+                <option value="">Sem responsável vinculado agora</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="blocoRelacionamentoInicial" class="subpanel is-hidden">
+            <div class="grid-2">
+              <div class="field-group">
+                <label for="alunoTipoRelacionamentoInicial">Tipo de relacionamento</label>
+                <select id="alunoTipoRelacionamentoInicial" name="tipo_relacionamento">
+                  <option value="MAE">MAE</option>
+                  <option value="PAI">PAI</option>
+                  <option value="AVO">AVO</option>
+                  <option value="AVOA">AVOA</option>
+                  <option value="TIO">TIO</option>
+                  <option value="TIA">TIA</option>
+                  <option value="IRMAO">IRMAO</option>
+                  <option value="IRMA">IRMA</option>
+                  <option value="RESPONSAVEL_LEGAL">RESPONSAVEL_LEGAL</option>
+                  <option value="OUTRO">OUTRO</option>
+                </select>
+              </div>
+
+              <div class="checks-cluster">
+                <label class="checkbox-item">
+                  <input type="checkbox" id="alunoRespLegalInicial" name="responsavel_legal" />
+                  <span>Responsável legal</span>
+                </label>
+                <label class="checkbox-item">
+                  <input type="checkbox" id="alunoRespFinanceiroInicial" name="responsavel_financeiro" />
+                  <span>Responsável financeiro</span>
+                </label>
+                <label class="checkbox-item">
+                  <input type="checkbox" id="alunoRespPrincipalInicial" name="principal" checked />
+                  <span>Principal</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-accent" id="btnSalvarAluno">
+              Salvar Aluno
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ============================================================
+           SUBPÁGINA 3: RESPONSÁVEIS & VÍNCULO ALUNO-RESPONSÁVEL
+      ============================================================ -->
+      <section id="subpage-responsaveis" class="subpage">
+        <form id="formResponsavel" class="card form-card" novalidate>
+          <div class="card-header">
+            <div>
+              <span class="card-tag">TABELA: public.responsavel</span>
+              <h2 id="formResponsavelTitulo">Cadastrar Responsável</h2>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnLimparResponsavel">
+              Limpar
+            </button>
+          </div>
+
+          <input type="hidden" id="responsavelId" name="id" />
+
+          <div class="field-group">
+            <label for="respNome">Nome completo *</label>
+            <input type="text" id="respNome" name="nome" maxlength="150" required placeholder="Nome do responsável" />
+          </div>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="respCpf">CPF (11 dígitos) *</label>
+              <input type="text" id="respCpf" name="cpf" inputmode="numeric" maxlength="14" required placeholder="11 dígitos numéricos" />
+            </div>
+
+            <div class="field-group">
+              <label for="respTelefone">Telefone *</label>
+              <input type="tel" id="respTelefone" name="telefone" maxlength="20" required placeholder="(16) 99999-1111" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="respEmail">E-mail *</label>
+              <input type="email" id="respEmail" name="email" maxlength="255" required placeholder="nome@exemplo.com" />
+            </div>
+
+            <div class="field-group">
+              <label for="respAtivo">Situação</label>
+              <select id="respAtivo" name="ativo">
+                <option value="true" selected>Ativo (true)</option>
+                <option value="false">Inativo (false)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar Responsável</button>
+          </div>
+        </form>
+
+        <form id="formVincularResponsavel" class="card form-card" novalidate>
+          <div class="card-header">
+            <div>
+              <span class="card-tag">TABELA: public.aluno_responsavel</span>
+              <h2>Vincular Aluno e Responsável</h2>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="vincAlunoSelect">Aluno *</label>
+              <select id="vincAlunoSelect" name="aluno_id" required></select>
+            </div>
+
+            <div class="field-group">
+              <label for="vincResponsavelSelect">Responsável *</label>
+              <select id="vincResponsavelSelect" name="responsavel_id" required></select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="vincTipoRelacionamento">Tipo de relacionamento *</label>
+              <select id="vincTipoRelacionamento" name="tipo_relacionamento" required>
+                <option value="MAE">MAE</option>
+                <option value="PAI">PAI</option>
+                <option value="AVO">AVO</option>
+                <option value="AVOA">AVOA</option>
+                <option value="TIO">TIO</option>
+                <option value="TIA">TIA</option>
+                <option value="IRMAO">IRMAO</option>
+                <option value="IRMA">IRMA</option>
+                <option value="RESPONSAVEL_LEGAL">RESPONSAVEL_LEGAL</option>
+                <option value="OUTRO">OUTRO</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="vincAtivo">Vínculo ativo</label>
+              <select id="vincAtivo" name="ativo">
+                <option value="true" selected>Ativo (true)</option>
+                <option value="false">Inativo (false)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="checks-cluster">
+            <label class="checkbox-item">
+              <input type="checkbox" id="vincRespLegal" name="responsavel_legal" />
+              <span>Responsável legal</span>
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" id="vincRespFinanceiro" name="responsavel_financeiro" />
+              <span>Responsável financeiro</span>
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" id="vincPrincipal" name="principal" />
+              <span>Principal (1 ativo por aluno)</span>
+            </label>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-accent">Salvar Vínculo</button>
+          </div>
+        </form>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Responsáveis Cadastrados e Vínculos</h3>
+          </div>
+          <div id="listaResponsaveisContainer" class="cards-stack"></div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SUBPÁGINA 4: FAMÍLIAS E IRMÃOS
+      ============================================================ -->
+      <section id="subpage-familias" class="subpage">
+        <form id="formFamilia" class="card form-card" novalidate>
+          <div class="card-header">
+            <div>
+              <span class="card-tag">TABELA: public.familia</span>
+              <h2 id="formFamiliaTitulo">Nova Família</h2>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnLimparFamilia">
+              Limpar
+            </button>
+          </div>
+
+          <input type="hidden" id="familiaId" name="id" />
+
+          <div class="field-group">
+            <label for="familiaNome">Nome da família *</label>
+            <input
+              type="text"
+              id="familiaNome"
+              name="nome"
+              maxlength="150"
+              required
+              placeholder="Ex.: Família Silva / Oliveira"
+            />
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar Família</button>
+          </div>
+        </form>
+
+        <form id="formVincularFamiliaAluno" class="card form-card" novalidate>
+          <div class="card-header">
+            <div>
+              <span class="card-tag">TABELA: public.familia_aluno</span>
+              <h2>Associar Aluno à Família</h2>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="famAlunoFamiliaSelect">Família *</label>
+              <select id="famAlunoFamiliaSelect" name="familia_id" required></select>
+            </div>
+
+            <div class="field-group">
+              <label for="famAlunoAlunoSelect">Aluno *</label>
+              <select id="famAlunoAlunoSelect" name="aluno_id" required></select>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="famAlunoAtivo">Status do vínculo na família</label>
+            <select id="famAlunoAtivo" name="ativo">
+              <option value="true" selected>Ativo (true)</option>
+              <option value="false">Inativo (false)</option>
+            </select>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-accent">Vincular à Família</button>
+          </div>
+        </form>
+
+        <div id="listaFamiliasContainer" class="cards-stack"></div>
+      </section>
+
+      <!-- ============================================================
+           SUBPÁGINA 5: FICHA INDIVIDUAL DO ALUNO
+      ============================================================ -->
+      <section id="subpage-ficha" class="subpage">
+        <div class="card filter-card">
+          <div class="field-group">
+            <label for="fichaAlunoSelect">Selecione o aluno</label>
+            <select id="fichaAlunoSelect"></select>
+          </div>
+        </div>
+
+        <div id="fichaDetalheContainer" class="cards-stack"></div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./alunos-familias.js"></script>
+</body>
+</html>

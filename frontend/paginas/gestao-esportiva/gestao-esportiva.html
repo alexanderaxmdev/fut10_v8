@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FUT10 • Gestão Esportiva</title>
+  <link rel="stylesheet" href="./gestao-esportiva.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Faixa superior estilo PSG -->
+    <div class="top-stripe" aria-hidden="true">
+      <span class="stripe-navy"></span>
+      <span class="stripe-red"></span>
+      <span class="stripe-white"></span>
+      <span class="stripe-red"></span>
+      <span class="stripe-navy"></span>
+    </div>
+
+    <!-- Cabeçalho Mobile First -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="crest-badge" aria-hidden="true">
+          <span class="crest-ring">FUT10</span>
+        </div>
+        <div class="brand-text">
+          <span class="brand-kicker">FAMÍLIA 02 • GESTÃO ESPORTIVA</span>
+          <h1 class="page-title" id="subpageTitle">Turmas e Horários</h1>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-ghost-light btn-sm" id="btnAtualizarDados" title="Atualizar dados do servidor">
+          Atualizar
+        </button>
+        <a href="../dashboard/dashboard.html" class="btn btn-ghost-light btn-sm">
+          Painel
+        </a>
+      </div>
+    </header>
+
+    <!-- Navegação das Subpáginas -->
+    <nav class="subnav" aria-label="Subpáginas de Gestão Esportiva">
+      <button type="button" class="subnav-btn is-active" data-subpage="turmas">
+        Turmas &amp; Horários
+      </button>
+      <button type="button" class="subnav-btn" data-subpage="categorias">
+        Categorias
+      </button>
+      <button type="button" class="subnav-btn" data-subpage="matriculas">
+        Matrículas
+      </button>
+      <button type="button" class="subnav-btn" data-subpage="calendario">
+        Calendário
+      </button>
+      <button type="button" class="subnav-btn" data-subpage="alertas">
+        Situação &amp; Alertas
+      </button>
+    </nav>
+
+    <!-- Mensagens de feedback -->
+    <div id="feedbackBanner" class="feedback-banner is-hidden" role="alert" aria-live="polite"></div>
+
+    <main class="main-content">
+      <!-- KPIs gerais da Gestão Esportiva -->
+      <div class="kpi-grid">
+        <article class="kpi-card">
+          <span class="kpi-label">Turmas Ativas</span>
+          <strong class="kpi-value" id="kpiTurmasAtivas">0</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Matrículas Ativas</span>
+          <strong class="kpi-value" id="kpiMatriculasAtivas">0</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Alertas Abandono</span>
+          <strong class="kpi-value" id="kpiAlertasAtivos">0</strong>
+        </article>
+      </div>
+
+      <!-- ============================================================
+           SUBPÁGINA 1: TURMAS E HORÁRIOS (public.turma + public.turma_horario)
+      ============================================================ -->
+      <section id="subpage-turmas" class="subpage is-active">
+        <form id="formTurma" class="card form-card" novalidate>
+          <div class="card-header">
+            <div>
+              <span class="card-tag">TABELA: public.turma</span>
+              <h2 id="formTurmaTitulo">Nova Turma</h2>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnLimparTurma">
+              Limpar
+            </button>
+          </div>
+
+          <input type="hidden" id="turmaId" name="id" />
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="turmaCategoriaSelect">Categoria *</label>
+              <select id="turmaCategoriaSelect" name="categoria_id" required></select>
+            </div>
+
+            <div class="field-group">
+              <label for="turmaNome">Nome da turma *</label>
+              <input
+                type="text"
+                id="turmaNome"
+                name="nome"
+                maxlength="100"
+                required
+                placeholder="Ex.: Sub-11 Manhã A"
+              />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="turmaCapacidade">Capacidade máxima (1 a 20) *</label>
+              <input
+                type="number"
+                id="turmaCapacidade"
+                name="capacidade"
+                min="1"
+                max="20"
+                value="20"
+                required
+              />
+              <small class="field-hint">O banco limita entre 1 e 20 alunos (e respeita configuração global).</small>
+            </div>
+
+            <div class="field-group">
+              <label for="turmaStatus">Status *</label>
+              <select id="turmaStatus" name="status" required>
+                <option value="ATIVA" selected>ATIVA</option>
+                <option value="INATIVA">INATIVA</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-accent">Salvar Turma</button>
+          </div>
+        </form>
+
+        <form id="formHorario" class="card form-card" novalidate>
+          <div class="card-header">
+            <div>
+              <span class="card-tag">TABELA: public.turma_horario</span>
+              <h2>Adicionar Horário à Turma</h2>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="horarioTurmaSelect">Turma *</label>
+              <select id="horarioTurmaSelect" name="turma_id" required></select>
+            </div>
+
+            <div class="field-group">
+              <label for="horarioDiaSemana">Dia da semana *</label>
+              <select id="horarioDiaSemana" name="dia_semana" required>
+                <option value="1">Segunda-feira (1)</option>
+                <option value="2">Terça-feira (2)</option>
+                <option value="3">Quarta-feira (3)</option>
+                <option value="4">Quinta-feira (4)</option>
+                <option value="5">Sexta-feira (5)</option>
+                <option value="6">Sábado (6)</option>
+                <option value="0">Domingo (0)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="horarioInicio">Hora início *</label>
+              <input type="time" id="horarioInicio" name="hora_inicio" required />
+            </div>
+
+            <div class="field-group">
+              <label for="horarioFim">Hora fim *</label>
+              <input type="time" id="horarioFim" name="hora_fim" required />
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar Horário</button>
+          </div>
+        </form>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Turmas Cadastradas e Horários</h3>
+          </div>
+          <div id="listaTurmasContainer" class="cards-stack"></div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SUBPÁGINA 2: CATEGORIAS (public.categoria)
+      ============================================================ -->
+      <section id="subpage-categorias" class="subpage">
+        <form id="formCategoria" class="card form-card" novalidate>
+          <div class="card-header">
+            <div>
+              <span class="card-tag">TABELA: public.categoria</span>
+              <h2 id="formCategoriaTitulo">Nova Categoria</h2>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnLimparCategoria">
+              Limpar
+            </button>
+          </div>
+
+          <p class="helper-note">
+            Categorias são definidas por ano de nascimento (<code>ano_inicial &lt;= ano_final</code>). O aluno pode treinar na sua categoria ou em categoria mais velha, nunca em mais nova.
+          </p>
+
+          <input type="hidden" id="categoriaId" name="id" />
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="categoriaNome">Nome da categoria *</label>
+              <input
+                type="text"
+                id="categoriaNome"
+                name="nome"
+                maxlength="100"
+                required
+                placeholder="Ex.: Sub-11"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="categoriaAtiva">Situação</label>
+              <select id="categoriaAtiva" name="ativa">
+                <option value="true" selected>Ativa (true)</option>
+                <option value="false">Inativa (false)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="categoriaAnoInicial">Ano nascimento inicial *</label>
+              <input type="number" id="categoriaAnoInicial" name="ano_inicial" min="1990" max="2035" required placeholder="Ex.: 2015" />
+            </div>
+
+            <div class="field-group">
+              <label for="categoriaAnoFinal">Ano nascimento final *</label>
+              <input type="number" id="categoriaAnoFinal" name="ano_final" min="1990" max="2035" required placeholder="Ex.: 2016" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="categoriaIdadeMin">Idade mínima (opcional)</label>
+              <input type="number" id="categoriaIdadeMin" name="idade_minima" min="0" max="99" placeholder="Ex.: 10" />
+            </div>
+
+            <div class="field-group">
+              <label for="categoriaIdadeMax">Idade máxima (opcional)</label>
+              <input type="number" id="categoriaIdadeMax" name="idade_maxima" min="0" max="99" placeholder="Ex.: 11" />
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-accent">Salvar Categoria</button>
+          </div>
+        </form>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Categorias Cadastradas</h3>
+          </div>
+          <div id="listaCategoriasContainer" class="cards-stack"></div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SUBPÁGINA 3: MATRÍCULAS (public.matricula)
+      ============================================================ -->
+      <section id="subpage-matriculas" class="subpage">
+        <form id="formMatricula" class="card form-card" novalidate>
+          <div class="card-header">
+            <div>
+              <span class="card-tag">TABELA: public.matricula</span>
+              <h2 id="formMatriculaTitulo">Nova Matrícula</h2>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnLimparMatricula">
+              Limpar
+            </button>
+          </div>
+
+          <input type="hidden" id="matriculaId" name="id" />
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="matriculaAlunoSelect">Aluno *</label>
+              <select id="matriculaAlunoSelect" name="aluno_id" required></select>
+            </div>
+
+            <div class="field-group">
+              <label for="matriculaTurmaSelect">Turma *</label>
+              <select id="matriculaTurmaSelect" name="turma_id" required></select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="matriculaStatus">Status da matrícula *</label>
+              <select id="matriculaStatus" name="status" required>
+                <option value="ATIVA" selected>ATIVA</option>
+                <option value="INATIVA">INATIVA</option>
+                <option value="CANCELADA">CANCELADA</option>
+                <option value="TRANSFERIDA">TRANSFERIDA</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="matriculaDataInicio">Data de início *</label>
+              <input type="date" id="matriculaDataInicio" name="data_inicio" required />
+            </div>
+          </div>
+
+          <div id="blocoMotivoStatus" class="subpanel is-hidden">
+            <div class="grid-2">
+              <div class="field-group">
+                <label for="matriculaDataFim">Data de encerramento</label>
+                <input type="date" id="matriculaDataFim" name="data_fim" />
+              </div>
+
+              <div class="field-group">
+                <label for="matriculaMotivoStatus">Motivo do status (obrigatório fora de ATIVA) *</label>
+                <input type="text" id="matriculaMotivoStatus" name="motivo_status" placeholder="Ex.: Mudança de cidade ou pedido da família" />
+              </div>
+            </div>
+          </div>
+
+          <hr class="section-divider" />
+          <h3 class="subsection-title">Situação temporária (Afastado / Suspenso)</h3>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="matriculaSituacaoTemp">Situação temporária *</label>
+              <select id="matriculaSituacaoTemp" name="situacao_temporaria">
+                <option value="NORMAL" selected>NORMAL</option>
+                <option value="AFASTADO">AFASTADO</option>
+                <option value="SUSPENSO">SUSPENSO</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label class="checkbox-item" style="margin-top: 22px;">
+                <input type="checkbox" id="matriculaLesaoEscolinha" name="lesao_na_escolinha" />
+                <span>Lesão ocorrida na escolinha (isenção mensalidade se afastado)</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="blocoSituacaoTemporaria" class="subpanel is-hidden">
+            <div class="grid-2">
+              <div class="field-group">
+                <label for="matriculaSituacaoInicio">Início da situação (dias) *</label>
+                <input type="date" id="matriculaSituacaoInicio" name="situacao_inicio" />
+              </div>
+
+              <div class="field-group">
+                <label for="matriculaSituacaoDias">Quantidade de dias (&gt; 0) *</label>
+                <input type="number" id="matriculaSituacaoDias" name="situacao_dias" min="1" placeholder="Ex.: 15" />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="matriculaObservacaoSituacao">Observação da situação</label>
+              <input type="text" id="matriculaObservacaoSituacao" name="observacao_situacao" placeholder="Detalhes médicos ou disciplinares" />
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-accent">Salvar Matrícula</button>
+          </div>
+        </form>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Matrículas Registradas</h3>
+          </div>
+          <div id="listaMatriculasContainer" class="cards-stack"></div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SUBPÁGINA 4: CALENDÁRIO ESPORTIVO (public.calendario)
+      ============================================================ -->
+      <section id="subpage-calendario" class="subpage">
+        <form id="formCalendario" class="card form-card" novalidate>
+          <div class="card-header">
+            <div>
+              <span class="card-tag">TABELA: public.calendario</span>
+              <h2 id="formCalendarioTitulo">Novo Evento / Período no Calendário</h2>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnLimparCalendario">
+              Limpar
+            </button>
+          </div>
+
+          <input type="hidden" id="calendarioId" name="id" />
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="calendarioTipo">Tipo *</label>
+              <select id="calendarioTipo" name="tipo" required>
+                <option value="NORMAL">NORMAL</option>
+                <option value="FERIADO">FERIADO</option>
+                <option value="RECESSO">RECESSO</option>
+                <option value="FERIAS">FERIAS</option>
+                <option value="SEM_TREINO">SEM_TREINO</option>
+                <option value="EVENTO_ESPECIAL">EVENTO_ESPECIAL</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="calendarioDescricao">Descrição</label>
+              <input type="text" id="calendarioDescricao" name="descricao" placeholder="Ex.: Recesso de julho ou Feriado municipal" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="calendarioDataInicial">Data inicial *</label>
+              <input type="date" id="calendarioDataInicial" name="data_inicial" required />
+            </div>
+
+            <div class="field-group">
+              <label for="calendarioDataFinal">Data final *</label>
+              <input type="date" id="calendarioDataFinal" name="data_final" required />
+            </div>
+          </div>
+
+          <div class="checks-cluster">
+            <label class="checkbox-item">
+              <input type="checkbox" id="calendarioCobraMensalidade" name="cobra_mensalidade" checked />
+              <span>Cobra mensalidade</span>
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" id="calendarioGeraAtraso" name="gera_atraso" checked />
+              <span>Gera atraso (conta dias úteis)</span>
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" id="calendarioMesRecesso" name="mes_recesso" />
+              <span>Mês inteiro de recesso</span>
+            </label>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-accent">Salvar no Calendário</button>
+          </div>
+        </form>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Eventos e Períodos do Calendário</h3>
+          </div>
+          <div id="listaCalendarioContainer" class="cards-stack"></div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SUBPÁGINA 5: SITUAÇÃO DOS ALUNOS E ALERTAS DE ABANDONO
+      ============================================================ -->
+      <section id="subpage-alertas" class="subpage">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <span class="card-tag">TABELA: public.alerta_abandono</span>
+              <h2>Alunos em Risco de Abandono</h2>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btnRecalcularAlertas">
+              Verificar Faltas
+            </button>
+          </div>
+
+          <p class="helper-note">
+            Alerta gerado automaticamente quando o aluno acumula faltas consecutivas injustificadas conforme a configuração da escolinha (padrão: 30).
+          </p>
+
+          <div id="listaAlertasContainer" class="cards-stack"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <span class="card-tag">SITUAÇÃO DAS MATRÍCULAS</span>
+              <h3>Status, Afastamentos e Regra de Cobrança</h3>
+            </div>
+          </div>
+
+          <div id="listaSituacaoMatriculasContainer" class="cards-stack"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./gestao-esportiva.js"></script>
+</body>
+</html>
