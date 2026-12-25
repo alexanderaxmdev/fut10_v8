@@ -24,7 +24,17 @@ export default function criarFinanceiroService(repository) {
       }),
     listarPagamentos: () => repository.listarPagamentos(),
     criarPagamento: (usuarioId, payload) =>
-      withAuditContext(usuarioId, (client) => repository.criarPagamento(client, usuarioId, payload)),
+    withAuditContext(usuarioId, async (client) => {
+      if (payload.mensalidade_id) {
+        const men = await repository.buscarMensalidadePorId(client, payload.mensalidade_id);
+        if (!men) {
+          const err = new Error('Mensalidade n?o encontrada.');
+          err.statusCode = 404;
+          throw err;
+        }
+      }
+      return repository.criarPagamento(client, usuarioId, payload);
+    }),
     alocarPagamento: (usuarioId, payload) =>
       withAuditContext(usuarioId, (client) => repository.alocarPagamento(client, payload)),
     listarEstornos: () => repository.listarEstornos(),
@@ -35,6 +45,14 @@ export default function criarFinanceiroService(repository) {
       withAuditContext(usuarioId, (client) => repository.criarDesconto(client, usuarioId, payload)),
     listarPlanos: () => repository.listarPlanos(),
     salvarPlano: (usuarioId, payload) =>
-      withAuditContext(usuarioId, (client) => repository.salvarPlano(client, payload)),
+      withAuditContext(usuarioId, async (client) => {
+        const existente = await repository.buscarPlanoPorNome(client, payload.nome, payload.id ?? null);
+        if (existente) {
+          const err = new Error('Já existe um plano com este nome.');
+          err.statusCode = 409;
+          throw err;
+        }
+        return repository.salvarPlano(client, payload);
+      }),
   };
 }

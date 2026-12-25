@@ -4,11 +4,15 @@ import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { ZodError } from 'zod';
+import { autenticarToken } from './middlewares/authMiddleware.js';
 import authRoutes from './routes/authRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
 import alunosFamiliasRoutes from './routes/alunosFamiliasRoutes.js';
 import gestaoEsportivaRoutes from './routes/gestaoEsportivaRoutes.js';
 import financeiroRoutes from './routes/financeiroRoutes.js';
+import cantinaEstoqueRoutes from './routes/cantinaEstoqueRoutes.js';
+import caixaRoutes from './routes/caixaRoutes.js';
+import adminSistemaRoutes from './routes/adminSistemaRoutes.js';
 import { pool } from './config/db.js';
 import criarFrequenciaRepository from './repositories/frequenciaRepository.js';
 import criarFrequenciaService from './services/frequenciaService.js';
@@ -35,11 +39,14 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/alunos-familias', alunosFamiliasRoutes);
 app.use('/api/gestao-esportiva', gestaoEsportivaRoutes);
 app.use('/api/financeiro', financeiroRoutes);
+app.use('/api/cantina', autenticarToken, cantinaEstoqueRoutes);
+app.use('/api/caixa', autenticarToken, caixaRoutes);
+app.use('/api/admin', autenticarToken, adminSistemaRoutes);
 
 const frequenciaRepository = criarFrequenciaRepository(pool);
 const frequenciaService = criarFrequenciaService(frequenciaRepository);
 const frequenciaController = criarFrequenciaController(frequenciaService);
-app.use('/api/frequencia', criarFrequenciaRoutes(frequenciaController));
+app.use('/api/frequencia', autenticarToken, criarFrequenciaRoutes(frequenciaController));
 
 // Rota de saúde simples para testar se o servidor está no ar
 app.get('/api/health', (req, res) => {
@@ -55,12 +62,18 @@ app.use((err, req, res, next) => {
   if (err?.code === 'P0001') {
     return res.status(422).json({ error: err.message, mensagem: err.message });
   }
-  if (err?.statusCode) {
-    return res.status(err.statusCode).json({ error: err.message, mensagem: err.message });
+  const statusHttp = err?.statusCode || err?.status;
+  if (statusHttp) {
+    const msg = err.mensagem || err.message || 'Erro na requisição.';
+    return res.status(statusHttp).json({ error: msg, mensagem: msg });
   }
   if (err?.code === '23505') {
-    const msg = 'Registro duplicado no banco (verifique se o CPF já está cadastrado).';
+    const msg = 'Registro duplicado no banco (verifique se o CPF ou data já está cadastrada).';
     return res.status(409).json({ error: msg, mensagem: msg });
+  }
+  if (err?.code === '23503') {
+    const msg = 'Referência inválida no banco (registro vinculado não encontrado).';
+    return res.status(400).json({ error: msg, mensagem: msg });
   }
   if (err?.code === '23514' || err?.code === '22P02') {
     const msg = err.message || 'Dados inválidos segundo as regras do banco.';

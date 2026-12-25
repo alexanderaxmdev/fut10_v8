@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FUT10 · Controle de Caixa</title>
+  <link rel="stylesheet" href="./caixa.css" />
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-esq">
+      <h1>Controle de Caixa</h1>
+      <span id="badge-status" class="badge badge-neutro">CARREGANDO</span>
+      <span id="texto-ref" class="meta">Ref: —</span>
+    </div>
+    <div class="topo-dir">
+      <span id="usuario-logado" class="meta"></span>
+      <button id="btn-atualizar" type="button" class="btn btn-secundario">Atualizar</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="alerta" class="alerta oculto" role="alert"></div>
+
+    <section class="card info-operadores">
+      <div><strong>Abertura:</strong> <span id="info-abertura">—</span></div>
+      <div><strong>Fechamento:</strong> <span id="info-fechamento">—</span></div>
+    </section>
+
+    <section class="kpis">
+      <article class="kpi">
+        <span class="kpi-label">Saldo Inicial</span>
+        <strong id="kpi-saldo-inicial" class="kpi-valor">R$ 0,00</strong>
+      </article>
+      <article class="kpi">
+        <span class="kpi-label">Entradas</span>
+        <strong id="kpi-entradas" class="kpi-valor">R$ 0,00</strong>
+        <small id="kpi-entradas-detalhe" class="kpi-sub">Mensalidades R$ 0,00 · Cantina R$ 0,00</small>
+      </article>
+      <article class="kpi">
+        <span class="kpi-label">Estornos</span>
+        <strong id="kpi-estornos" class="kpi-valor">R$ 0,00</strong>
+      </article>
+      <article class="kpi">
+        <span class="kpi-label">Saldo Esperado</span>
+        <strong id="kpi-saldo-esperado" class="kpi-valor">R$ 0,00</strong>
+      </article>
+      <article class="kpi">
+        <span class="kpi-label">Saldo Final</span>
+        <strong id="kpi-saldo-final" class="kpi-valor">—</strong>
+      </article>
+    </section>
+
+    <section class="acoes">
+      <button id="btn-abrir-modal" type="button" class="btn btn-primario">Abrir Caixa</button>
+      <button id="btn-fechar-modal" type="button" class="btn btn-alerta">Fechar Caixa</button>
+      <button id="btn-reabrir-modal" type="button" class="btn btn-secundario">Reabrir Caixa</button>
+    </section>
+
+    <nav class="abas" role="tablist">
+      <button type="button" class="aba ativa" data-aba="atual">Caixa Atual</button>
+      <button type="button" class="aba" data-aba="historico">Histórico de Caixas</button>
+      <button type="button" class="aba" data-aba="reaberturas">Log de Reaberturas</button>
+    </nav>
+
+    <section id="painel-atual" class="painel card">
+      <h2>Resumo do Caixa Selecionado</h2>
+      <p id="resumo-vazio" class="meta">Nenhum caixa encontrado no banco.</p>
+      <dl id="resumo-lista" class="grade-detalhe oculto"></dl>
+    </section>
+
+    <section id="painel-historico" class="painel card oculto">
+      <h2>Histórico de Caixas</h2>
+      <div class="tabela-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data Ref.</th>
+              <th>Status</th>
+              <th>Saldo Inicial</th>
+              <th>Saldo Final</th>
+              <th>Abertura / Fechamento</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-historico"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="painel-reaberturas" class="painel card oculto">
+      <h2>Log de Reaberturas</h2>
+      <div class="tabela-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data/Hora</th>
+              <th>Caixa Ref.</th>
+              <th>Usuário</th>
+              <th>Motivo</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-reaberturas"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Abrir -->
+  <dialog id="modal-abrir" class="modal">
+    <form id="form-abrir" method="dialog">
+      <h3>Abrir Caixa Diário</h3>
+      <label class="campo">
+        <span>Data de referência *</span>
+        <input id="abrir-data" name="data_referencia" type="date" required />
+      </label>
+      <label class="campo">
+        <span>Saldo inicial (R$) *</span>
+        <input id="abrir-saldo" name="saldo_inicial" type="number" step="0.01" min="0" value="0.00" required />
+      </label>
+      <p class="meta">Abertura vinculada ao usuário logado (JWT).</p>
+      <menu class="modal-acoes">
+        <button type="button" class="btn btn-secundario" data-fechar="modal-abrir">Cancelar</button>
+        <button type="submit" class="btn btn-primario">Confirmar</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <!-- Modal Fechar -->
+  <dialog id="modal-fechar" class="modal">
+    <form id="form-fechar" method="dialog">
+      <h3>Fechar Caixa</h3>
+      <div class="resumo-modal">
+        <div><span>Saldo inicial:</span> <strong id="fechar-saldo-inicial">R$ 0,00</strong></div>
+        <div><span>Saldo esperado:</span> <strong id="fechar-saldo-esperado">R$ 0,00</strong></div>
+      </div>
+      <label class="campo">
+        <span>Saldo final apurado (R$) *</span>
+        <input id="fechar-saldo" name="saldo_final" type="number" step="0.01" min="0" required />
+      </label>
+      <div class="resumo-modal">
+        <span>Diferença calculada:</span> <strong id="fechar-diferenca">R$ 0,00</strong>
+      </div>
+      <menu class="modal-acoes">
+        <button type="button" class="btn btn-secundario" data-fechar="modal-fechar">Cancelar</button>
+        <button type="submit" class="btn btn-alerta">Fechar Caixa</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <!-- Modal Reabrir -->
+  <dialog id="modal-reabrir" class="modal">
+    <form id="form-reabrir" method="dialog">
+      <h3>Reabrir Caixa Fechado</h3>
+      <label class="campo">
+        <span>Motivo da reabertura *</span>
+        <textarea id="reabrir-motivo" name="motivo" rows="3" minlength="3" maxlength="500" required placeholder="Ex.: Conferência de comprovante PIX"></textarea>
+      </label>
+      <p class="meta">Registra em <code>caixa_reabertura_log</code> e auditoria.</p>
+      <menu class="modal-acoes">
+        <button type="button" class="btn btn-secundario" data-fechar="modal-reabrir">Cancelar</button>
+        <button type="submit" class="btn btn-primario">Reabrir Caixa</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <!-- Modal Detalhe -->
+  <dialog id="modal-detalhe" class="modal">
+    <div class="modal-corpo">
+      <h3>Detalhe do Caixa</h3>
+      <dl id="detalhe-conteudo" class="grade-detalhe"></dl>
+      <menu class="modal-acoes">
+        <button type="button" class="btn btn-secundario" data-fechar="modal-detalhe">Fechar</button>
+      </menu>
+    </div>
+  </dialog>
+
+  <script type="module" src="./caixa.js"></script>
+</body>
+</html>

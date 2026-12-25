@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FUT 10 — Cantina e Estoque</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0b1c3d" />
+  <link rel="stylesheet" href="./cantina.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <img
+        src="../../compartilhado/imagens/logo/logo.png"
+        alt="Escudo FUT 10"
+        class="brand-logo"
+      />
+      <div class="topbar-title">
+        <h1>FUT10 • Cantina e Estoque</h1>
+        <small>Vendas, Produtos, Estoque, Fiado e Estornos</small>
+      </div>
+      <a href="../dashboard/dashboard.html" class="btn-voltar" aria-label="Voltar ao painel">Painel</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Navegação por abas (rolagem suave no celular) -->
+    <nav class="tabs" role="tablist" aria-label="Seções da cantina">
+      <button type="button" class="tab-btn" role="tab" aria-selected="true" data-tab="vendas">Nova Venda</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="produtos">Produtos</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="estoque">Estoque</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="fiado">Vendas & Fiado</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="credito">Crédito</button>
+    </nav>
+
+    <!-- ABA 1: NOVA VENDA -->
+    <section id="panel-vendas" class="panel active" role="tabpanel">
+      <div class="kpi-grid">
+        <div class="kpi">
+          <span>Vendas hoje</span>
+          <strong id="kpi-vendas-hoje">R$ 0,00</strong>
+        </div>
+        <div class="kpi danger">
+          <span>Fiados atrasados</span>
+          <strong id="kpi-fiados-atrasados">0</strong>
+        </div>
+      </div>
+
+      <article class="card">
+        <h2>Lançar Venda</h2>
+        <form id="form-venda" class="grid-form cols-2">
+          <label>
+            Aluno (obrigatório para fiado)
+            <select id="venda-aluno" name="aluno_id">
+              <option value="">Venda avulsa (sem aluno)</option>
+            </select>
+          </label>
+
+          <label>
+            Forma de pagamento
+            <select id="venda-forma" name="forma_pagamento" required>
+              <option value="PIX">PIX</option>
+              <option value="DINHEIRO">Dinheiro</option>
+              <option value="DEBITO">Cartão de Débito</option>
+              <option value="CREDITO">Cartão de Crédito</option>
+              <option value="FIADO">Fiado</option>
+            </select>
+          </label>
+
+          <label id="wrap-parcelas" hidden>
+            Parcelas no crédito (1 a 6)
+            <select id="venda-parcelas" name="total_parcelas">
+              <option value="1">1x</option>
+              <option value="2">2x</option>
+              <option value="3">3x</option>
+              <option value="4">4x</option>
+              <option value="5">5x</option>
+              <option value="6">6x</option>
+            </select>
+          </label>
+
+          <label id="wrap-motivo-fiado" hidden>
+            Motivo / Observação do fiado
+            <input type="text" id="venda-motivo-fiado" name="motivo_fiado" placeholder="Ex.: Responsável paga sexta" />
+          </label>
+
+          <label class="check-inline" id="wrap-exceder-limite" hidden>
+            <input type="checkbox" id="venda-exceder-limite" name="exceder_limite_autorizado" />
+            <span>Autorizar exceção acima do limite de crédito</span>
+          </label>
+        </form>
+
+        <div class="divider"></div>
+
+        <h3>Adicionar itens</h3>
+        <div class="grid-form cols-3">
+          <label>
+            Produto
+            <select id="item-produto"></select>
+          </label>
+          <label>
+            Quantidade
+            <input type="number" id="item-qtd" min="1" value="1" />
+          </label>
+          <div class="align-end">
+            <button type="button" id="btn-add-item" class="btn btn-ghost">Adicionar item</button>
+          </div>
+        </div>
+
+        <div class="table-wrap" style="margin-top:12px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Produto</th>
+                <th>Qtd</th>
+                <th>Unit.</th>
+                <th>Subtotal</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tbody-carrinho"></tbody>
+          </table>
+        </div>
+
+        <div class="resumo-venda">
+          <span>Total da venda</span>
+          <strong id="venda-total-display">R$ 0,00</strong>
+        </div>
+
+        <button type="button" id="btn-finalizar-venda" class="btn btn-primary">Finalizar Venda</button>
+      </article>
+    </section>
+
+    <!-- ABA 2: PRODUTOS -->
+    <section id="panel-produtos" class="panel" role="tabpanel">
+      <article class="card">
+        <h2>Cadastrar / Editar Produto</h2>
+        <form id="form-produto" class="grid-form cols-2">
+          <input type="hidden" id="prod-id" />
+          <label>
+            Nome do produto
+            <input type="text" id="prod-nome" required placeholder="Ex.: Coxinha" />
+          </label>
+          <label>
+            Tipo
+            <select id="prod-tipo">
+              <option value="LANCHE">Lanche / Bebida</option>
+              <option value="UNIFORME">Uniforme</option>
+              <option value="OUTRO">Outro</option>
+            </select>
+          </label>
+          <label>
+            Preço atual (R$)
+            <input type="number" id="prod-preco" step="0.01" min="0" required placeholder="6.00" />
+          </label>
+          <label>
+            Estoque mínimo
+            <input type="number" id="prod-estoque-min" min="0" value="0" required />
+          </label>
+          <div class="acoes-form">
+            <button type="submit" class="btn btn-primary">Salvar produto</button>
+            <button type="button" id="btn-limpar-produto" class="btn btn-ghost">Limpar</button>
+          </div>
+        </form>
+      </article>
+
+      <article class="card">
+        <h2>Lista de Produtos</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Tipo</th>
+                <th>Preço</th>
+                <th>Estoque</th>
+                <th>Status</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-produtos"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- ABA 3: ESTOQUE -->
+    <section id="panel-estoque" class="panel" role="tabpanel">
+      <article class="card">
+        <h2>Movimentar Estoque</h2>
+        <form id="form-movimento" class="grid-form cols-2">
+          <label>
+            Produto
+            <select id="mov-produto" required></select>
+          </label>
+          <label>
+            Tipo de movimento
+            <select id="mov-tipo" required>
+              <option value="ENTRADA">Entrada (compra/reposição)</option>
+              <option value="DEVOLUCAO">Devolução</option>
+              <option value="PERDA">Perda / Avaria</option>
+              <option value="AJUSTE">Ajuste manual</option>
+            </select>
+          </label>
+          <label>
+            Quantidade
+            <input type="number" id="mov-qtd" required placeholder="Use positivo para entrada/devolução" />
+          </label>
+          <label>
+            Observação
+            <input type="text" id="mov-obs" placeholder="Ex.: Reposição fornecedor" />
+          </label>
+          <button type="submit" class="btn btn-primary">Registrar movimento</button>
+        </form>
+      </article>
+
+      <article class="card">
+        <h2>Histórico de Movimentações</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Produto</th>
+                <th>Tipo</th>
+                <th>Qtd</th>
+                <th>Observação</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-movimentos"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- ABA 4: VENDAS E FIADO -->
+    <section id="panel-fiado" class="panel" role="tabpanel">
+      <article class="card">
+        <h2>
+          <span>Fiados Atrasados (&gt; 3 dias úteis)</span>
+          <button type="button" id="btn-recarregar-fiados" class="btn btn-ghost">Atualizar</button>
+        </h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Aluno</th>
+                <th>Total</th>
+                <th>Dias úteis</th>
+                <th>Venc. Fiado</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-fiados-atrasados"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>Vendas Recentes</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Aluno</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-vendas"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- ABA 5: CRÉDITO DO ALUNO -->
+    <section id="panel-credito" class="panel" role="tabpanel">
+      <article class="card">
+        <h2>Configurar Limite / Bloqueio de Fiado</h2>
+        <form id="form-credito" class="grid-form cols-2">
+          <label>
+            Aluno
+            <select id="cred-aluno" required></select>
+          </label>
+          <label>
+            Limite individual (R$)
+            <input type="number" id="cred-limite" step="0.01" min="0" value="250.00" required />
+          </label>
+          <label class="check-inline">
+            <input type="checkbox" id="cred-bloqueado" />
+            <span>Bloquear novas compras fiado</span>
+          </label>
+          <label>
+            Motivo do bloqueio
+            <input type="text" id="cred-motivo" placeholder="Obrigatório se bloqueado" />
+          </label>
+          <button type="submit" class="btn btn-primary">Salvar crédito</button>
+        </form>
+      </article>
+
+      <article class="card">
+        <h2>Créditos Cadastrados</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Aluno</th>
+                <th>Limite</th>
+                <th>Situação</th>
+                <th>Motivo</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-creditos"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./cantina.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FUT10 · Administração e Sistema</title>
+  <link rel="stylesheet" href="./admin.css" />
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-esq">
+      <h1>Administração e Sistema</h1>
+      <span class="badge">FAMÍLIA 07</span>
+    </div>
+    <div class="topo-dir">
+      <span id="usuario-logado" class="meta"></span>
+      <button id="btn-atualizar" type="button" class="btn btn-secundario">Atualizar</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="alerta" class="alerta oculto" role="alert"></div>
+
+    <nav class="abas" role="tablist">
+      <button type="button" class="aba ativa" data-aba="usuarios">Usuários</button>
+      <button type="button" class="aba" data-aba="permissoes">Perfis e Permissões</button>
+      <button type="button" class="aba" data-aba="acessos">Histórico de Acessos</button>
+      <button type="button" class="aba" data-aba="configuracoes">Configurações</button>
+      <button type="button" class="aba" data-aba="dashboard">Painel e Componentes</button>
+      <button type="button" class="aba" data-aba="auditoria">Auditoria</button>
+    </nav>
+
+    <!-- 1. Usuários -->
+    <section id="painel-usuarios" class="painel card">
+      <div class="painel-topo">
+        <h2>Usuários e Credenciais</h2>
+        <button id="btn-novo-usuario" type="button" class="btn btn-primario">Novo Usuário</button>
+      </div>
+      <div class="tabela-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Login</th>
+              <th>Perfil</th>
+              <th>Status</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-usuarios"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 2. Perfis e Permissões -->
+    <section id="painel-permissoes" class="painel card oculto">
+      <h2>Perfis, Permissões e Overrides Individuais</h2>
+      <div class="barra-filtros">
+        <label class="campo-inline">
+          <span>Perfil base:</span>
+          <select id="select-perfil-perm">
+            <option value="ADMIN">ADMIN</option>
+            <option value="PROFESSOR">PROFESSOR</option>
+            <option value="OPERADOR">OPERADOR</option>
+          </select>
+          <button id="btn-salvar-perfil-perm" type="button" class="btn btn-primario">Salvar Perfil</button>
+        </label>
+
+        <label class="campo-inline">
+          <span>Usuário (custom / preset):</span>
+          <select id="select-usuario-perm"></select>
+          <button id="btn-salvar-usuario-perm" type="button" class="btn btn-secundario">Salvar Lista</button>
+          <button id="btn-preset-alessandra" type="button" class="btn btn-secundario">Preset Alessandra</button>
+          <button id="btn-preset-vinicius" type="button" class="btn btn-secundario">Preset Vinícius</button>
+        </label>
+      </div>
+      <div class="tabela-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Descrição</th>
+              <th>Perfil</th>
+              <th>Usuário</th>
+              <th>Override Customizado</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-permissoes"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. Histórico de Acessos -->
+    <section id="painel-acessos" class="painel card oculto">
+      <div class="painel-topo">
+        <h2>Histórico de Acessos</h2>
+        <div class="barra-filtros">
+          <select id="filtro-login-sucesso">
+            <option value="">Todos</option>
+            <option value="true">Sucesso</option>
+            <option value="false">Falha</option>
+          </select>
+          <button id="btn-filtrar-login" type="button" class="btn btn-secundario">Filtrar</button>
+        </div>
+      </div>
+      <div class="tabela-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data/Hora</th>
+              <th>Usuário</th>
+              <th>Login</th>
+              <th>IP</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-acessos"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. Configurações Gerais -->
+    <section id="painel-configuracoes" class="painel card oculto">
+      <h2>Configurações Gerais</h2>
+      <form id="form-config" class="grade-form">
+        <input id="cfg-chave" type="text" placeholder="CHAVE (ex.: LIMITE_FIADO_PADRAO_ALUNO)" required />
+        <input id="cfg-valor" type="text" placeholder="Valor" required />
+        <input id="cfg-descricao" type="text" placeholder="Descrição (opcional)" />
+        <button type="submit" class="btn btn-primario">Salvar Configuração</button>
+      </form>
+      <div class="tabela-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Chave</th>
+              <th>Valor</th>
+              <th>Descrição</th>
+              <th>Atualizado por</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-configuracoes"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. Painel e Componentes -->
+    <section id="painel-dashboard" class="painel card oculto">
+      <h2>Componentes do Painel</h2>
+      <form id="form-componente" class="grade-form">
+        <input id="cmp-id" type="hidden" />
+        <input id="cmp-bloco" type="text" placeholder="Bloco" required />
+        <input id="cmp-codigo" type="text" placeholder="Código componente" required />
+        <input id="cmp-titulo" type="text" placeholder="Título" required />
+        <input id="cmp-widget" type="text" placeholder="Tipo widget" required />
+        <input id="cmp-ordem" type="number" min="0" placeholder="Ordem" required />
+        <label class="check-inline"><input id="cmp-ativo" type="checkbox" checked /> Ativo</label>
+        <button type="submit" class="btn btn-primario">Salvar Componente</button>
+      </form>
+      <div class="tabela-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Ordem</th>
+              <th>Bloco</th>
+              <th>Código</th>
+              <th>Título</th>
+              <th>Widget</th>
+              <th>Ativo</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-dashboard"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. Auditoria -->
+    <section id="painel-auditoria" class="painel card oculto">
+      <div class="painel-topo">
+        <h2>Auditoria do Sistema</h2>
+        <div class="barra-filtros">
+          <input id="filtro-audit-tabela" type="text" placeholder="Tabela (ex.: usuario)" />
+          <select id="filtro-audit-acao">
+            <option value="">Todas ações</option>
+            <option value="INSERT">INSERT</option>
+            <option value="UPDATE">UPDATE</option>
+            <option value="DELETE">DELETE</option>
+          </select>
+          <button id="btn-filtrar-audit" type="button" class="btn btn-secundario">Filtrar</button>
+        </div>
+      </div>
+      <div class="tabela-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data/Hora</th>
+              <th>Tabela</th>
+              <th>Ação</th>
+              <th>Usuário</th>
+              <th>Registro</th>
+              <th>Detalhe</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-auditoria"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="modal-usuario" class="modal">
+    <form id="form-usuario" method="dialog">
+      <h3 id="modal-usuario-titulo">Novo Usuário</h3>
+      <input id="usr-id" type="hidden" />
+      <label class="campo">
+        <span>Nome completo *</span>
+        <input id="usr-nome" type="text" required />
+      </label>
+      <label class="campo">
+        <span>Login *</span>
+        <input id="usr-login" type="text" required />
+      </label>
+      <label class="campo">
+        <span>Perfil *</span>
+        <select id="usr-perfil" required>
+          <option value="OPERADOR">OPERADOR</option>
+          <option value="PROFESSOR">PROFESSOR</option>
+          <option value="ADMIN">ADMIN</option>
+        </select>
+      </label>
+      <label class="campo">
+        <span>Senha <small id="usr-senha-hint">(obrigatória ao criar)</small></span>
+        <input id="usr-senha" type="password" minlength="6" />
+      </label>
+      <label class="check-inline">
+        <input id="usr-ativo" type="checkbox" checked /> Usuário ativo
+      </label>
+      <menu class="modal-acoes">
+        <button type="button" class="btn btn-secundario" data-fechar="modal-usuario">Cancelar</button>
+        <button type="submit" class="btn btn-primario">Salvar</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <dialog id="modal-audit" class="modal modal-largo">
+    <div class="modal-corpo">
+      <h3>Detalhes da Auditoria</h3>
+      <pre id="audit-json" class="json-box"></pre>
+      <menu class="modal-acoes">
+        <button type="button" class="btn btn-secundario" data-fechar="modal-audit">Fechar</button>
+      </menu>
+    </div>
+  </dialog>
+
+  <script type="module" src="./admin.js"></script>
+</body>
+</html>

@@ -21,6 +21,7 @@ export const valorManualSchema = z.object({
 
 export const criarPagamentoSchema = z.object({
   caixa_id: uuid,
+  mensalidade_id: uuid.nullable().optional(),
   responsavel_id: uuid.nullable().optional(),
   valor: z.coerce.number().positive(),
   forma_pagamento: z.enum(['DINHEIRO', 'PIX', 'DEBITO', 'CREDITO']),

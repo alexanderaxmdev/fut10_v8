@@ -1,5 +1,6 @@
 const API = "/api/financeiro";
-const token = localStorage.getItem("fut10_token") || "";
+const STORAGE_SESSAO = "fut10_sessao";
+const ROTA_LOGIN = "../login/login.html";
 
 const toastEl = document.getElementById("toast");
 const fmtBRL = (v) =>
@@ -12,17 +13,44 @@ function toast(msg) {
   toastEl._t = setTimeout(() => (toastEl.style.display = "none"), 3500);
 }
 
+function getToken() {
+  try {
+    const rawSessao = sessionStorage.getItem(STORAGE_SESSAO);
+    if (rawSessao) {
+      const sessao = JSON.parse(rawSessao);
+      if (sessao?.token) return sessao.token;
+    }
+  } catch {
+    // Ignora JSON inválido
+  }
+  return localStorage.getItem("fut10_token") || "";
+}
+
 async function api(path, options = {}) {
+  const token = getToken();
   const res = await fetch(`${API}${path}`, {
     ...options,
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options.headers || {}),
     },
   });
+
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || data.message || `Erro HTTP ${res.status}`);
+
+  if (res.status === 401) {
+    sessionStorage.removeItem(STORAGE_SESSAO);
+    toast(data.error || data.message || "Sessão expirada (401). A redirecionar para o login...");
+    setTimeout(() => window.location.replace(ROTA_LOGIN), 800);
+    throw new Error(data.error || data.message || "Não autorizado (401)");
+  }
+
+  if (!res.ok) {
+    const detalhe = data.error || data.message || `Erro HTTP ${res.status}`;
+    throw new Error(`${detalhe} (${res.status})`);
+  }
   return data;
 }
 
@@ -78,7 +106,11 @@ async function carregarMensalidades() {
   const comp = document.getElementById("filtro-competencia").value;
   const status = document.getElementById("filtro-status").value;
   const busca = document.getElementById("filtro-aluno").value;
-  const qs = new URLSearchParams({ ...(comp && { competencia: comp }), ...(status && { status }), ...(busca && { busca }) });
+  const qs = new URLSearchParams({
+    ...(comp && { competencia: comp }),
+    ...(status && { status }),
+    ...(busca && { busca }),
+  });
   const rows = await api(`/mensalidades?${qs}`);
 
   document.querySelector("#tbl-mensalidades tbody").innerHTML = rows
@@ -165,28 +197,44 @@ async function carregarSecundarias() {
 
 /* Ações rápidas do SQL */
 document.getElementById("btn-gerar-competencia").addEventListener("click", async () => {
-  const comp = document.getElementById("filtro-competencia").value || new Date().toISOString().slice(0, 7);
-  await api("/mensalidades/gerar", { method: "POST", body: JSON.stringify({ competencia: `${comp}-01` }) });
-  toast("Mensalidades geradas.");
-  await Promise.all([carregarResumo(), carregarMensalidades()]);
+  try {
+    const comp =
+      document.getElementById("filtro-competencia").value || new Date().toISOString().slice(0, 7);
+    await api("/mensalidades/gerar", {
+      method: "POST",
+      body: JSON.stringify({ competencia: `${comp}-01` }),
+    });
+    toast("Mensalidades geradas.");
+    await Promise.all([carregarResumo(), carregarMensalidades()]);
+  } catch (err) {
+    toast(err.message);
+  }
 });
 
 document.getElementById("btn-recalcular-status").addEventListener("click", async () => {
-  await api("/mensalidades/recalcular-status", { method: "POST" });
-  toast("Status recalculados.");
-  await Promise.all([carregarResumo(), carregarMensalidades()]);
+  try {
+    await api("/mensalidades/recalcular-status", { method: "POST" });
+    toast("Status recalculados.");
+    await Promise.all([carregarResumo(), carregarMensalidades()]);
+  } catch (err) {
+    toast(err.message);
+  }
 });
 
 /* Submissões */
 function bindForm(id, endpoint, method, transform) {
   document.getElementById(id).addEventListener("submit", async (e) => {
     e.preventDefault();
-    const raw = Object.fromEntries(new FormData(e.target).entries());
-    const payload = transform ? transform(raw) : raw;
-    await api(endpoint, { method, body: JSON.stringify(payload) });
-    e.target.reset();
-    toast("Salvo com sucesso.");
-    await Promise.all([carregarResumo(), carregarMensalidades(), carregarSecundarias()]);
+    try {
+      const raw = Object.fromEntries(new FormData(e.target).entries());
+      const payload = transform ? transform(raw) : raw;
+      await api(endpoint, { method, body: JSON.stringify(payload) });
+      e.target.reset();
+      toast("Salvo com sucesso.");
+      await Promise.all([carregarResumo(), carregarMensalidades(), carregarSecundarias()]);
+    } catch (err) {
+      toast(err.message);
+    }
   });
 }
 
@@ -250,7 +298,9 @@ document.addEventListener("click", (e) => {
 });
 
 ["filtro-competencia", "filtro-status", "filtro-aluno"].forEach((id) =>
-  document.getElementById(id).addEventListener("input", () => carregarMensalidades().catch((err) => toast(err.message)))
+  document
+    .getElementById(id)
+    .addEventListener("input", () => carregarMensalidades().catch((err) => toast(err.message)))
 );
 
 (async function init() {

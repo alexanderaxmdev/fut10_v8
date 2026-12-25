@@ -106,7 +106,15 @@ export default function criarFinanceiroRepository(pool) {
       return rows;
     },
 
-    async criarPagamento(client, usuarioId, p) {
+    async buscarMensalidadePorId(client, id) {
+    const { rows } = await client.query(
+      'SELECT id, status, valor_devido FROM public.mensalidade WHERE id = $1::uuid',
+      [id]
+    );
+    return rows[0] || null;
+  },
+
+  async criarPagamento(client, usuarioId, p) {
       const { rows } = await client.query(
         `INSERT INTO public.pagamento
            (caixa_id, responsavel_id, valor, forma_pagamento, usuario_id, data_pagamento, observacao)
@@ -183,7 +191,19 @@ export default function criarFinanceiroRepository(pool) {
       return rows;
     },
 
-    async salvarPlano(client, p) {
+    async buscarPlanoPorNome(client, nome, excluirId = null) {
+    const params = [String(nome).trim()];
+    let sql = 'SELECT id FROM public.plano_mensalidade WHERE LOWER(TRIM(nome)) = LOWER($1)';
+    if (excluirId) {
+      params.push(excluirId);
+      sql += ' AND id != $2::uuid';
+    }
+    sql += ' LIMIT 1';
+    const { rows } = await client.query(sql, params);
+    return rows[0] ?? null;
+  },
+
+  async salvarPlano(client, p) {
       if (p.id) {
         const { rows } = await client.query(
           `UPDATE public.plano_mensalidade
