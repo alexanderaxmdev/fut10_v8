@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import { obterSegredoJwt } from '../config/jwt.js';
 
 export function autenticarToken(req, res, next) {
   const cabecalhoAuth = req.headers.authorization || '';
@@ -13,8 +14,12 @@ export function autenticarToken(req, res, next) {
   }
 
   try {
-    const segredo = process.env.JWT_SECRET || 'fut10_chave_secreta_temporaria';
+    const segredo = obterSegredoJwt();
     const payload = jwt.verify(token, segredo);
+
+    if (!payload?.usuarioId || !payload?.perfil) {
+      return res.status(401).json({ mensagem: 'Sessão inválida ou expirada.' });
+    }
 
     req.usuario = {
       id: payload.usuarioId,

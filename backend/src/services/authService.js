@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { obterSegredoJwt } from '../config/jwt.js';
 import {
   buscarCredenciaisPorUsuario,
   buscarPermissoesDoUsuario,
@@ -55,7 +56,7 @@ export async function autenticarUsuario({ usuario, senha, ipAddress, userAgent }
     perfil: registro.perfil,
   };
 
-  const segredo = process.env.JWT_SECRET || 'fut10_chave_secreta_temporaria';
+  const segredo = obterSegredoJwt();
   const token = jwt.sign(
     {
       usuarioId: usuarioDados.id,

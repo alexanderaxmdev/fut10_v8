@@ -1,4 +1,4 @@
-/* =====================================================================
+﻿/* =====================================================================
    FUT 10 — Dashboard (frontend/paginas/dashboard/dashboard.js)
 
    Coerente com SQL_FUT10.sql:
@@ -97,11 +97,11 @@
     admin: { nome: "Administrador (demo)", usuario: "admin", perfil: "ADMIN", permissoes: TODAS_PERMISSOES },
     vinicius: {
       nome: "Vinícius (demo)", usuario: "vinicius", perfil: "OPERADOR",
-      permissoes: ["CHAMADA_FAZER", "CHAMADA_CORRIGIR_MESMO_DIA", "RELATORIOS_VER"],
+      permissoes: ["CHAMADA_FAZER", "CHAMADA_CORRIGIR_MESMO_DIA"],
     },
     professor: {
       nome: "Professor (demo)", usuario: "professor", perfil: "PROFESSOR",
-      permissoes: ["CHAMADA_FAZER", "CHAMADA_CORRIGIR_MESMO_DIA", "RELATORIOS_VER"],
+      permissoes: ["CHAMADA_FAZER", "CHAMADA_CORRIGIR_MESMO_DIA"],
     },
   };
 

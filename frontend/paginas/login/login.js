@@ -1,4 +1,4 @@
-/* =====================================================================
+﻿/* =====================================================================
    FUT 10 — Lógica da Tela de Login (frontend/paginas/login/login.js)
 
    Coerente com SQL_FUT10.sql:
@@ -15,6 +15,8 @@
   const STORAGE_KEYS = {
     USUARIO_LEMBRADO: "fut10_login_usuario",
     SESSAO: "fut10_sessao",
+    TOKEN: "fut10_token",
+    USUARIO: "fut10_usuario",
   };
 
   const ENDPOINT_LOGIN = "/api/auth/login";
@@ -28,7 +30,7 @@
   const PERFIS_VALIDOS = ["ADMIN", "PROFESSOR", "OPERADOR"];
 
   const ROTA_DASHBOARD = "../dashboard/dashboard.html";
-  const ROTA_CHAMADA = "../frequencia-chamada/fazer-chamada/fazer-chamada.html";
+  const ROTA_CHAMADA = "../frequencia-chamada/frequencia-chamada.html";
 
   // Permissões (public.permissao.codigo) que indicam uso do painel administrativo/financeiro
   const PERMISSOES_PAINEL = [
@@ -110,6 +112,33 @@
     }
   }
 
+  function persistirSessao(sessao) {
+    try {
+      sessionStorage.setItem(STORAGE_KEYS.SESSAO, JSON.stringify(sessao));
+    } catch {
+      // sessionStorage indisponível
+    }
+
+    // Compatibilidade com módulos que leem fut10_token / fut10_usuario no localStorage
+    try {
+      const usuarioResumo = {
+        id: sessao.usuarioId,
+        usuario: sessao.usuario,
+        nome: sessao.nome,
+        perfil: sessao.perfil,
+        permissoes: sessao.permissoes,
+      };
+      localStorage.setItem(STORAGE_KEYS.USUARIO, JSON.stringify(usuarioResumo));
+      if (sessao.token) {
+        localStorage.setItem(STORAGE_KEYS.TOKEN, sessao.token);
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.TOKEN);
+      }
+    } catch {
+      // localStorage indisponível
+    }
+  }
+
   /* -------------------------------- Validação ------------------------------- */
 
   function validarCampos(usuarioLimpo, senhaBruta) {
@@ -125,8 +154,6 @@
       return `O nome de usuário deve ter no máximo ${USUARIO_MAX} caracteres.`;
     }
 
-    // O banco só guarda o hash; tamanho/complexidade da senha é regra de cadastro,
-    // não de login. Aqui só exigimos que não esteja vazia.
     if (!senhaBruta || senhaBruta.trim().length === 0) {
       inputSenha.setAttribute("aria-invalid", "true");
       inputSenha.focus();
@@ -139,19 +166,15 @@
   /* ----------------------------- Rotas / redirect --------------------------- */
 
   function resolverDestino(perfil, permissoes) {
-    if (perfil === "PROFESSOR") return ROTA_CHAMADA;
+    if (perfil === "PROFESSOR") return ROTA_DASHBOARD;
     if (perfil === "ADMIN") return ROTA_DASHBOARD;
 
-    // OPERADOR: as permissões são individuais (usuario_permissao_custom).
-    // Ex.: quem só tem chamada vai direto para a chamada; quem tem acesso
-    // financeiro/cadastro vai para o painel.
     const temPainel = permissoes.some((p) => PERMISSOES_PAINEL.includes(p));
     if (!temPainel && permissoes.includes("CHAMADA_FAZER")) return ROTA_CHAMADA;
     return ROTA_DASHBOARD;
   }
 
   function destinoSeguro(url) {
-    // Só aceita redirecionamento para o mesmo site (evita open redirect)
     try {
       const alvo = new URL(url, window.location.href);
       return alvo.origin === window.location.origin ? alvo.href : null;
@@ -228,8 +251,6 @@
           "Content-Type": "application/json",
           Accept: "application/json",
         },
-        // Nunca calcula hash no cliente nem guarda senha pura; o backend valida
-        // contra public.login.senha_hash e registra em public.historico_login.
         body: JSON.stringify({ usuario: usuarioLimpo, senha: senhaBruta }),
       });
 
@@ -241,7 +262,6 @@
       }
 
       if (!resposta.ok) {
-        // Reabilita ANTES de focar (elemento desabilitado não recebe foco)
         definirCarregando(false);
         if (resposta.status === 401) {
           inputSenha.value = "";
@@ -255,7 +275,6 @@
       const usuarioResp = dados.usuario || {};
       const perfil = String(usuarioResp.perfil || "").toUpperCase();
 
-      // Sem perfil válido (enum usuario_perfil) não há como decidir acesso: trata como erro
       if (!usuarioResp.id || !PERFIS_VALIDOS.includes(perfil)) {
         definirCarregando(false);
         exibirFeedback(
@@ -267,26 +286,19 @@
 
       const permissoes = Array.isArray(dados.permissoes) ? dados.permissoes : [];
 
-      // Só grava o "lembrar usuário" depois de autenticar com sucesso
       persistirPreferenciaUsuario(usuarioLimpo);
 
-      // Guardamos só dados de interface. A autorização real é do backend.
-      // Preferível: backend emitir cookie HttpOnly; Secure; SameSite=Lax.
       const sessao = {
         usuarioId: usuarioResp.id,
         usuario: usuarioResp.usuario || usuarioLimpo,
         nome: usuarioResp.nome || usuarioLimpo,
         perfil,
         permissoes,
-        token: dados.token || null, // só se o backend não usar cookie
+        token: dados.token || null,
         autenticadoEm: new Date().toISOString(),
       };
 
-      try {
-        sessionStorage.setItem(STORAGE_KEYS.SESSAO, JSON.stringify(sessao));
-      } catch {
-        // sessionStorage indisponível
-      }
+      persistirSessao(sessao);
 
       inputSenha.value = "";
       exibirFeedback("Acesso autorizado! Redirecionando...", "sucesso");

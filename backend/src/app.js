@@ -24,8 +24,23 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 
-app.use(cors());
-app.use(express.json());
+const origensPermitidas = (process.env.CORS_ORIGINS || 'http://localhost:3000,http://127.0.0.1:5500,http://localhost:5500')
+  .split(',')
+  .map((origem) => origem.trim())
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin(origem, callback) {
+      if (!origem || origensPermitidas.includes(origem)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Origem não permitida pelo CORS.'));
+    },
+    credentials: true,
+  })
+);
+app.use(express.json({ limit: '1mb' }));
 
 // Servir os ficheiros estáticos do frontend (fut10_v8/frontend)
 const pastaFrontend = path.resolve(__dirname, '../../frontend');
@@ -35,10 +50,10 @@ app.use('/uploads', express.static(pastaUploads));
 
 // Rotas da API
 app.use('/api/auth', authRoutes);
-app.use('/api/dashboard', dashboardRoutes);
-app.use('/api/alunos-familias', alunosFamiliasRoutes);
-app.use('/api/gestao-esportiva', gestaoEsportivaRoutes);
-app.use('/api/financeiro', financeiroRoutes);
+app.use('/api/dashboard', autenticarToken, dashboardRoutes);
+app.use('/api/alunos-familias', autenticarToken, alunosFamiliasRoutes);
+app.use('/api/gestao-esportiva', autenticarToken, gestaoEsportivaRoutes);
+app.use('/api/financeiro', autenticarToken, financeiroRoutes);
 app.use('/api/cantina', autenticarToken, cantinaEstoqueRoutes);
 app.use('/api/caixa', autenticarToken, caixaRoutes);
 app.use('/api/admin', autenticarToken, adminSistemaRoutes);

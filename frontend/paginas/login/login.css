@@ -1,38 +1,47 @@
 /* =====================================================================
-   FUT 10 — Tela de Login (Identidade Logo FUT 10 / Paleta PSG)
+   FUT 10 — Tela de Login (Identidade Logo FUT 10 / Paleta PSG Oficial)
    ===================================================================== */
 
 :root {
-  --psg-navy-950: #061224;
-  --psg-navy-900: #0b1f3a; /* Azul-marinho do escudo FUT 10 / PSG */
-  --psg-navy-800: #122d52;
-  --psg-navy-700: #1b3f6e;
-  --psg-red-600: #c8102e;  /* Vermelho do "T" central / Hechter PSG */
-  --psg-red-700: #a60b24;
-  --psg-red-100: #fde8ec;
+  --psg-navy-950: #050e1f;
+  --psg-navy-900: #0b1c3d; /* Azul oficial PSG / FUT 10 */
+  --psg-navy-800: #132a57;
+  --psg-navy-700: #1c3b75;
+  --psg-red-600: #da291c;  /* Vermelho oficial PSG / FUT 10 */
+  --psg-red-700: #b51f14;
+  --psg-red-100: #fdebe9;
+  --psg-gold: #c8a45d;     /* Dourado oficial PSG / FUT 10 */
+  --psg-gold-soft: rgba(200, 164, 93, 0.28);
   --psg-white: #ffffff;
   --psg-ice: #f4f7fb;
   --psg-border: #d5dfec;
-  --psg-text-main: #0b1f3a;
+  --psg-text-main: #0b1c3d;
   --psg-text-muted: #52647a;
   --psg-success-bg: #e7f6ed;
   --psg-success-text: #146c38;
-  --psg-shadow: 0 20px 45px rgba(6, 18, 36, 0.38);
+  --psg-shadow: 0 20px 45px rgba(5, 14, 31, 0.42);
   --radius-card: 16px;
   --radius-input: 10px;
   --transition-fast: 0.2s ease;
 }
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 .psg-login-page {
-  min-height: 100vh;  /* fallback para navegadores sem dvh */
+  min-height: 100vh;
   min-height: 100dvh;
   margin: 0;
+  overflow-x: hidden;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
   color: var(--psg-text-main);
   background:
-    radial-gradient(circle at 15% 15%, rgba(200, 16, 46, 0.22), transparent 42%),
-    radial-gradient(circle at 85% 85%, rgba(27, 63, 110, 0.55), transparent 48%),
-    linear-gradient(160deg, var(--psg-navy-950) 0%, var(--psg-navy-900) 55%, var(--psg-navy-800) 100%);
+    radial-gradient(circle at 15% 15%, rgba(218, 41, 28, 0.22), transparent 42%),
+    radial-gradient(circle at 85% 85%, rgba(200, 164, 93, 0.14), transparent 48%),
+    linear-gradient(160deg, var(--psg-navy-950) 0%, var(--psg-navy-900) 58%, var(--psg-navy-800) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -40,7 +49,7 @@
   position: relative;
 }
 
-/* Faixa vertical inspirada na listra central (Hechter) do PSG */
+/* Faixa superior estilo PSG (azul + listra central vermelha/branca + fio dourado) */
 .psg-stripe-bar {
   position: fixed;
   top: 0;
@@ -50,33 +59,36 @@
   background: linear-gradient(
     90deg,
     var(--psg-navy-900) 0%,
-    var(--psg-navy-900) 38%,
-    var(--psg-red-600) 38%,
+    var(--psg-navy-900) 39%,
+    var(--psg-red-600) 39%,
     var(--psg-red-600) 52%,
     var(--psg-white) 52%,
-    var(--psg-white) 62%,
-    var(--psg-navy-900) 62%,
+    var(--psg-white) 61%,
+    var(--psg-navy-900) 61%,
     var(--psg-navy-900) 100%
   );
+  border-bottom: 1px solid var(--psg-gold-soft);
   z-index: 10;
 }
 
 .login-wrapper {
   width: 100%;
   max-width: 420px;
+  min-width: 0;
 }
 
 .login-card {
+  width: 100%;
   background-color: var(--psg-white);
   border-radius: var(--radius-card);
   box-shadow: var(--psg-shadow);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid var(--psg-gold-soft);
   padding: 32px 28px 24px;
   position: relative;
   overflow: hidden;
 }
 
-/* Detalhe vermelho superior discreto no cartão */
+/* Detalhe superior PSG + acabamento dourado */
 .login-card::before {
   content: "";
   position: absolute;
@@ -84,7 +96,14 @@
   left: 0;
   right: 0;
   height: 4px;
-  background: linear-gradient(90deg, var(--psg-navy-900), var(--psg-red-600), var(--psg-navy-900));
+  background: linear-gradient(
+    90deg,
+    var(--psg-navy-900) 0%,
+    var(--psg-red-600) 45%,
+    var(--psg-gold) 50%,
+    var(--psg-red-600) 55%,
+    var(--psg-navy-900) 100%
+  );
 }
 
 .login-header {
@@ -101,8 +120,9 @@
   background: var(--psg-white);
   border: 3px solid var(--psg-navy-900);
   box-shadow:
-    0 0 0 2px var(--psg-red-600),
-    0 10px 22px rgba(11, 31, 58, 0.22);
+    0 0 0 2px var(--psg-gold),
+    0 0 0 4px var(--psg-red-600),
+    0 10px 22px rgba(11, 28, 61, 0.24);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -123,6 +143,7 @@
   letter-spacing: 0.08em;
   color: var(--psg-red-600);
   background-color: var(--psg-red-100);
+  border: 1px solid rgba(200, 164, 93, 0.45);
   padding: 4px 10px;
   border-radius: 999px;
   margin-bottom: 8px;
@@ -208,6 +229,7 @@
 
 .form-input {
   width: 100%;
+  max-width: 100%;
   padding: 12px 14px;
   font-size: 1rem; /* 16px: evita zoom automático no iOS Safari */
   color: var(--psg-text-main);
@@ -218,7 +240,7 @@
 }
 
 .form-input::placeholder {
-  color: #66778d; /* contraste melhor */
+  color: #66778d;
 }
 
 .form-input:hover {
@@ -226,16 +248,16 @@
 }
 
 .form-input:focus {
-  outline: 2px solid transparent; /* visível no modo de alto contraste */
+  outline: 2px solid transparent;
   background-color: var(--psg-white);
   border-color: var(--psg-navy-900);
-  box-shadow: 0 0 0 3px rgba(11, 31, 58, 0.35);
+  box-shadow: 0 0 0 3px rgba(200, 164, 93, 0.35);
 }
 
 .form-input[aria-invalid="true"] {
   border-color: var(--psg-red-600);
   background-color: #fffafa;
-  box-shadow: 0 0 0 3px rgba(200, 16, 46, 0.14);
+  box-shadow: 0 0 0 3px rgba(218, 41, 28, 0.16);
 }
 
 .form-hint {
@@ -266,12 +288,12 @@
   cursor: pointer;
 }
 
-/* Botão principal PSG (Azul-marinho com destaque vermelho no hover) */
+/* Botão principal PSG (Azul #0b1c3d, borda dourada discreta e vermelho #da291c no hover) */
 .btn-psg-primary {
   width: 100%;
   padding: 13px 18px;
   margin-top: 4px;
-  border: none;
+  border: 1px solid var(--psg-gold-soft);
   border-radius: var(--radius-input);
   background: linear-gradient(135deg, var(--psg-navy-900) 0%, var(--psg-navy-700) 100%);
   color: var(--psg-white);
@@ -279,13 +301,14 @@
   font-weight: 700;
   letter-spacing: 0.03em;
   cursor: pointer;
-  box-shadow: 0 8px 18px rgba(11, 31, 58, 0.25);
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
+  box-shadow: 0 8px 18px rgba(11, 28, 61, 0.28);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast), border-color var(--transition-fast);
 }
 
 .btn-psg-primary:hover:not(:disabled) {
   background: linear-gradient(135deg, var(--psg-red-600) 0%, var(--psg-red-700) 100%);
-  box-shadow: 0 10px 22px rgba(200, 16, 46, 0.3);
+  border-color: var(--psg-gold);
+  box-shadow: 0 10px 22px rgba(218, 41, 28, 0.32);
   transform: translateY(-1px);
 }
 
@@ -296,7 +319,7 @@
 .btn-psg-primary:focus-visible,
 .btn-toggle-senha:focus-visible,
 .checkbox-label input[type="checkbox"]:focus-visible {
-  outline: 2.5px solid var(--psg-red-600);
+  outline: 2.5px solid var(--psg-gold);
   outline-offset: 2px;
 }
 
@@ -308,7 +331,7 @@
 .login-footer {
   margin-top: 22px;
   padding-top: 14px;
-  border-top: 1px solid var(--psg-border);
+  border-top: 1px solid rgba(200, 164, 93, 0.35);
   text-align: center;
   font-size: 0.78rem;
   color: var(--psg-text-muted);
