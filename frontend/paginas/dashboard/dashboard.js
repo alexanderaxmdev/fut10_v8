@@ -1,4 +1,4 @@
-﻿/* =====================================================================
+/* =====================================================================
    FUT 10 — Dashboard (frontend/paginas/dashboard/dashboard.js)
 
    Coerente com SQL_FUT10.sql:
@@ -28,10 +28,10 @@
   // Cards exibidos enquanto o backend não responde.
   // Os códigos devem ser iguais a dashboard_componentes.codigo_componente.
   const COMPONENTES_INICIAIS = [
-    { codigo_componente: "alunos_ativos", bloco: "Alunos", titulo: "Alunos ativos", valor: "—", ordem: 1 },
-    { codigo_componente: "vendas_cantina_hoje", bloco: "Cantina", titulo: "Vendas hoje", valor: "—", ordem: 2, configuracoes_json: { permissao: "CANTINA_VENDER" } },
-    { codigo_componente: "mensalidades_abertas", bloco: "Financeiro", titulo: "Mensalidades abertas", valor: "—", ordem: 3, configuracoes_json: { permissao: "MENSALIDADE_VER" } },
-    { codigo_componente: "situacao_caixa", bloco: "Caixa", titulo: "Situação do caixa", valor: "—", ordem: 4, configuracoes_json: { permissao: "CAIXA_ABRIR_FECHAR" } },
+    { codigo_componente: "alunos_ativos", bloco: "Alunos", titulo: "Alunos ativos", valor: "—", ordem: 1, configuracoes_json: { formato: "inteiro" } },
+    { codigo_componente: "vendas_cantina_hoje", bloco: "Cantina", titulo: "Vendas hoje", valor: "—", ordem: 2, configuracoes_json: { permissao: "CANTINA_VENDER", formato: "moeda" } },
+    { codigo_componente: "mensalidades_abertas", bloco: "Financeiro", titulo: "Mensalidades abertas", valor: "—", ordem: 3, configuracoes_json: { permissao: "MENSALIDADE_VER", formato: "inteiro" } },
+    { codigo_componente: "situacao_caixa", bloco: "Caixa", titulo: "Situação do caixa", valor: "—", ordem: 4, configuracoes_json: { permissao: "CAIXA_ABRIR_FECHAR", formato: "texto" } },
   ];
 
   const nomeEl = document.getElementById("usuario-nome");
@@ -67,9 +67,6 @@
   }
 
   /* ---------------------- Modo demonstração (só local) ---------------------- */
-  // Para ver a tela sem backend: abra dashboard.html?demo=1 (ou demo=admin,
-  // demo=vinicius, demo=professor). Só funciona em localhost, 127.0.0.1 ou
-  // arquivo aberto direto do disco; em um servidor real é ignorado.
   const HOST_LOCAL = ["localhost", "127.0.0.1", ""].includes(window.location.hostname);
   const PARAM_DEMO = new URLSearchParams(window.location.search).get("demo");
   const MODO_DEMO = HOST_LOCAL && PARAM_DEMO !== null;
@@ -83,7 +80,6 @@
     "USUARIOS_GERENCIAR",
   ];
 
-  // Mesmos conjuntos de permissões das funções configurar_permissoes_* do banco
   const SESSOES_DEMO = {
     operador: {
       nome: "Alessandra (demo)", usuario: "alessandra", perfil: "OPERADOR",
@@ -105,7 +101,6 @@
     },
   };
 
-  // Valores fictícios, só para visualizar o layout
   const VALORES_DEMO = {
     alunos_ativos: { valor: 87, formato: "inteiro" },
     vendas_cantina_hoje: { valor: 342.5, formato: "moeda" },
@@ -116,14 +111,12 @@
   let sessao = lerSessao();
 
   if (MODO_DEMO && !sessao) {
-    // Fica só em memória: não grava no sessionStorage
     sessao = {
       usuarioId: "demo",
       ...(SESSOES_DEMO[String(PARAM_DEMO).toLowerCase()] || SESSOES_DEMO.operador),
     };
   }
 
-  // Sem sessão válida → volta ao login
   if (!sessao || !sessao.usuarioId || !Array.isArray(sessao.permissoes)) {
     irParaLogin();
     return;
@@ -131,8 +124,6 @@
 
   /* ------------------------------ Permissões ------------------------------- */
 
-  // O backend já envia as permissões EFETIVAS (usuario_tem_permissao: perfil +
-  // exceções individuais). Por isso não existe atalho "ADMIN vê tudo" aqui.
   function temPermissao(codigoPermissao) {
     if (!codigoPermissao) return true;
     return sessao.permissoes.includes(codigoPermissao);
@@ -144,7 +135,6 @@
       el.classList.toggle("is-hidden-by-role", !temPermissao(codigo));
     });
 
-    // Esconde seções cujos atalhos ficaram todos ocultos (evita título solto)
     document.querySelectorAll(".bloco-secao").forEach((secao) => {
       const itens = secao.querySelectorAll("[data-permissao]");
       if (itens.length === 0) return;
@@ -171,11 +161,20 @@
 
   /* ----------------------------- Menu "Mais" ------------------------------- */
 
+  function obterItensFocaveisSheet() {
+    if (!sheetMais) return [];
+    return Array.from(
+      sheetMais.querySelectorAll('a[href]:not(.is-hidden-by-role), button:not([disabled])')
+    );
+  }
+
   function abrirMenuMais() {
     if (!sheetMais || !backdropMais || !btnMenuMais) return;
     sheetMais.hidden = false;
     backdropMais.hidden = false;
+    document.body.classList.add("menu-mais-aberto");
     btnMenuMais.setAttribute("aria-expanded", "true");
+    btnMenuMais.classList.add("nav-item--ativo");
     btnFecharMais?.focus();
   }
 
@@ -184,7 +183,9 @@
     const estavaAberto = !sheetMais.hidden;
     sheetMais.hidden = true;
     backdropMais.hidden = true;
+    document.body.classList.remove("menu-mais-aberto");
     btnMenuMais.setAttribute("aria-expanded", "false");
+    btnMenuMais.classList.remove("nav-item--ativo");
     if (estavaAberto) btnMenuMais.focus();
   }
 
@@ -202,10 +203,9 @@
   });
   const formatadorInteiro = new Intl.NumberFormat("pt-BR");
 
-  // configuracoes_json.formato: "moeda" | "inteiro" | "texto" (padrão)
   function formatarValor(valor, formato) {
     if (valor === null || valor === undefined || valor === "") return "—";
-    const numero = Number(valor); // numeric do PostgreSQL costuma vir como string
+    const numero = Number(valor);
     if (formato === "moeda" && Number.isFinite(numero)) {
       return formatadorMoeda.format(numero);
     }
@@ -221,7 +221,7 @@
 
     const visiveis = (lista || [])
       .filter((item) => {
-        if (item.ativo === false) return false; // ativo pode ser NULL no banco → conta como ativo
+        if (item.ativo === false) return false;
         const config = item.configuracoes_json || {};
         return temPermissao(config.permissao ?? item.permissao ?? null);
       })
@@ -295,7 +295,6 @@
         signal: controlador.signal,
       });
 
-      // Sessão expirada ou sem permissão → volta ao login
       if (resp.status === 401 || resp.status === 403) {
         irParaLogin();
         return;
@@ -307,8 +306,10 @@
       }
 
       const dados = await resp.json();
-      if (Array.isArray(dados.componentes)) {
+      if (Array.isArray(dados?.componentes)) {
         renderizarCards(dados.componentes);
+      } else {
+        mostrarAviso("Resposta inesperada do servidor ao carregar os indicadores.");
       }
     } catch {
       mostrarAviso("Sem conexão com o servidor. Os indicadores serão exibidos quando ele responder.");
@@ -334,8 +335,26 @@
   backdropMais?.addEventListener("click", fecharMenuMais);
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && sheetMais && !sheetMais.hidden) {
+    if (!sheetMais || sheetMais.hidden) return;
+
+    if (event.key === "Escape") {
       fecharMenuMais();
+      return;
+    }
+
+    if (event.key === "Tab") {
+      const focaveis = obterItensFocaveisSheet();
+      if (focaveis.length === 0) return;
+      const primeiro = focaveis[0];
+      const ultimo = focaveis[focaveis.length - 1];
+
+      if (event.shiftKey && document.activeElement === primeiro) {
+        event.preventDefault();
+        ultimo.focus();
+      } else if (!event.shiftKey && document.activeElement === ultimo) {
+        event.preventDefault();
+        primeiro.focus();
+      }
     }
   });
 

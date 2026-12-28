@@ -1,0 +1,212 @@
+/* =====================================================================
+   FUT10 • CABEÇALHO GLOBAL (MOBILE-FIRST / PADRÃO PSG)
+   ===================================================================== */
+
+.psg-faixa-topo,
+.top-stripe {
+  height: 5px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    var(--psg-navy-900) 0%,
+    var(--psg-navy-900) 39%,
+    var(--psg-red-600) 39%,
+    var(--psg-red-600) 52%,
+    var(--psg-white) 52%,
+    var(--psg-white) 61%,
+    var(--psg-navy-900) 61%,
+    var(--psg-navy-900) 100%
+  );
+  border-bottom: 1px solid var(--psg-gold-soft);
+}
+
+.top-stripe .stripe-navy,
+.top-stripe .stripe-red,
+.top-stripe .stripe-white {
+  display: none;
+}
+
+.app-header,
+.topbar {
+  background: linear-gradient(
+    155deg,
+    var(--psg-navy-950) 0%,
+    var(--psg-navy-900) 62%,
+    var(--psg-navy-800) 100%
+  );
+  color: var(--psg-white);
+  min-height: 64px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--psg-gold-soft);
+  box-shadow: var(--shadow-md);
+}
+
+/* Lado esquerdo: escudo + títulos */
+.app-marca,
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.app-logo,
+.crest-badge {
+  width: 38px;
+  height: 38px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--psg-white);
+  border: 2px solid var(--psg-navy-900);
+  box-shadow: 0 0 0 1.5px var(--psg-gold), 0 4px 10px rgba(6, 18, 36, 0.35);
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.app-marca > div,
+.brand-text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.app-subtitulo,
+.brand-kicker {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--psg-gold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-titulo,
+.page-title {
+  margin: 1px 0 0;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Lado direito: usuário + botão Sair / ações */
+.app-usuario,
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  max-width: 48%;
+}
+
+.usuario-dados {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+  font-size: 0.74rem;
+  line-height: 1.15;
+}
+
+.usuario-dados strong {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.perfil-tag {
+  margin-top: 2px;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  background: rgba(200, 16, 46, 0.24);
+  color: var(--psg-white);
+  border: 1px solid var(--psg-gold-soft);
+  padding: 1px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.btn-sair,
+.header-btn {
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--psg-gold-soft);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--psg-white);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.btn-sair:hover,
+.header-btn:hover {
+  background: var(--psg-red-600);
+  border-color: var(--psg-gold);
+}
+
+.header-btn--painel {
+  background: linear-gradient(145deg, var(--psg-red-600), var(--psg-red-700));
+  border-color: var(--psg-gold-soft);
+}
+
+.header-btn--painel:hover {
+  background: var(--psg-navy-700);
+  border-color: var(--psg-gold);
+}
+
+.is-dashboard .header-btn--painel,
+[data-page="dashboard"] .header-btn--painel {
+  display: none;
+}
+
+/* Celulares muito estreitos (ex.: 360px): prioriza o título e o botão Sair */
+@media (max-width: 400px) {
+  .app-subtitulo,
+  .brand-kicker {
+    display: none;
+  }
+
+  .app-titulo,
+  .page-title {
+    font-size: 0.94rem;
+  }
+
+  .usuario-dados {
+    font-size: 0.7rem;
+  }
+}
+
+.btn-sair:focus-visible,
+.header-btn:focus-visible {
+  outline: 2.5px solid var(--psg-gold);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-sair,
+  .header-btn {
+    transition: none;
+  }
+}

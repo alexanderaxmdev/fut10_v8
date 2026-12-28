@@ -4,42 +4,44 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FUT10 • Gestão Esportiva</title>
+  <meta name="theme-color" content="#0b1c3d" />
+  <link rel="stylesheet" href="../../compartilhado/css/variaveis.css" />
+  <link rel="stylesheet" href="../../compartilhado/css/reset.css" />
+  <link rel="stylesheet" href="../../compartilhado/css/global-header.css" />
   <link rel="stylesheet" href="./gestao-esportiva.css" />
 </head>
-<body>
+<body class="fut10-app">
   <div class="app-shell">
-    <!-- Faixa superior estilo PSG -->
-    <div class="top-stripe" aria-hidden="true">
-      <span class="stripe-navy"></span>
-      <span class="stripe-red"></span>
-      <span class="stripe-white"></span>
-      <span class="stripe-red"></span>
-      <span class="stripe-navy"></span>
-    </div>
+    <div class="psg-faixa-topo" aria-hidden="true"></div>
 
-    <!-- Cabeçalho Mobile First -->
-    <header class="topbar">
-      <div class="brand-group">
-        <div class="crest-badge" aria-hidden="true">
-          <span class="crest-ring">FUT10</span>
-        </div>
-        <div class="brand-text">
-          <span class="brand-kicker">FAMÍLIA 02 • GESTÃO ESPORTIVA</span>
-          <h1 class="page-title" id="subpageTitle">Turmas e Horários</h1>
+    <header class="app-header">
+      <div class="app-marca">
+        <img
+          src="../../compartilhado/imagens/logo/logo.png"
+          alt="Escudo FUT 10"
+          class="app-logo"
+        />
+        <div class="app-marca-texto">
+          <span class="app-subtitulo">FUT 10 • GESTÃO ESPORTIVA</span>
+          <h1 class="app-titulo" id="subpageTitle">Turmas e Horários</h1>
         </div>
       </div>
 
       <div class="header-actions">
-        <button type="button" class="btn btn-ghost-light btn-sm" id="btnAtualizarDados" title="Atualizar dados do servidor">
+        <button
+          type="button"
+          class="header-btn"
+          id="btnAtualizarDados"
+          title="Atualizar dados do servidor"
+        >
           Atualizar
         </button>
-        <a href="../dashboard/dashboard.html" class="btn btn-ghost-light btn-sm">
+        <a href="../dashboard/dashboard.html" class="header-btn header-btn--painel">
           Painel
         </a>
       </div>
     </header>
 
-    <!-- Navegação das Subpáginas -->
     <nav class="subnav" aria-label="Subpáginas de Gestão Esportiva">
       <button type="button" class="subnav-btn is-active" data-subpage="turmas">
         Turmas &amp; Horários
@@ -58,11 +60,9 @@
       </button>
     </nav>
 
-    <!-- Mensagens de feedback -->
     <div id="feedbackBanner" class="feedback-banner is-hidden" role="alert" aria-live="polite"></div>
 
     <main class="main-content">
-      <!-- KPIs gerais da Gestão Esportiva -->
       <div class="kpi-grid">
         <article class="kpi-card">
           <span class="kpi-label">Turmas Ativas</span>
@@ -78,14 +78,11 @@
         </article>
       </div>
 
-      <!-- ============================================================
-           SUBPÁGINA 1: TURMAS E HORÁRIOS (public.turma + public.turma_horario)
-      ============================================================ -->
-      <section id="subpage-turmas" class="subpage is-active">
+      <!-- SUBPÁGINA 1: TURMAS E HORÁRIOS -->
+      <section id="subpage-turmas" class="subpage is-active" aria-labelledby="subpageTitle">
         <form id="formTurma" class="card form-card" novalidate>
           <div class="card-header">
             <div>
-              <span class="card-tag">TABELA: public.turma</span>
               <h2 id="formTurmaTitulo">Nova Turma</h2>
             </div>
             <button type="button" class="btn btn-secondary btn-sm" id="btnLimparTurma">
@@ -146,7 +143,6 @@
         <form id="formHorario" class="card form-card" novalidate>
           <div class="card-header">
             <div>
-              <span class="card-tag">TABELA: public.turma_horario</span>
               <h2>Adicionar Horário à Turma</h2>
             </div>
           </div>
@@ -196,14 +192,11 @@
         </div>
       </section>
 
-      <!-- ============================================================
-           SUBPÁGINA 2: CATEGORIAS (public.categoria)
-      ============================================================ -->
+      <!-- SUBPÁGINA 2: CATEGORIAS -->
       <section id="subpage-categorias" class="subpage">
         <form id="formCategoria" class="card form-card" novalidate>
           <div class="card-header">
             <div>
-              <span class="card-tag">TABELA: public.categoria</span>
               <h2 id="formCategoriaTitulo">Nova Categoria</h2>
             </div>
             <button type="button" class="btn btn-secondary btn-sm" id="btnLimparCategoria">
@@ -233,8 +226,8 @@
             <div class="field-group">
               <label for="categoriaAtiva">Situação</label>
               <select id="categoriaAtiva" name="ativa">
-                <option value="true" selected>Ativa (true)</option>
-                <option value="false">Inativa (false)</option>
+                <option value="true" selected>Ativa</option>
+                <option value="false">Inativa</option>
               </select>
             </div>
           </div>
@@ -276,14 +269,11 @@
         </div>
       </section>
 
-      <!-- ============================================================
-           SUBPÁGINA 3: MATRÍCULAS (public.matricula)
-      ============================================================ -->
+      <!-- SUBPÁGINA 3: MATRÍCULAS -->
       <section id="subpage-matriculas" class="subpage">
         <form id="formMatricula" class="card form-card" novalidate>
           <div class="card-header">
             <div>
-              <span class="card-tag">TABELA: public.matricula</span>
               <h2 id="formMatriculaTitulo">Nova Matrícula</h2>
             </div>
             <button type="button" class="btn btn-secondary btn-sm" id="btnLimparMatricula">
@@ -389,14 +379,11 @@
         </div>
       </section>
 
-      <!-- ============================================================
-           SUBPÁGINA 4: CALENDÁRIO ESPORTIVO (public.calendario)
-      ============================================================ -->
+      <!-- SUBPÁGINA 4: CALENDÁRIO ESPORTIVO -->
       <section id="subpage-calendario" class="subpage">
         <form id="formCalendario" class="card form-card" novalidate>
           <div class="card-header">
             <div>
-              <span class="card-tag">TABELA: public.calendario</span>
               <h2 id="formCalendarioTitulo">Novo Evento / Período no Calendário</h2>
             </div>
             <button type="button" class="btn btn-secondary btn-sm" id="btnLimparCalendario">
@@ -465,14 +452,11 @@
         </div>
       </section>
 
-      <!-- ============================================================
-           SUBPÁGINA 5: SITUAÇÃO DOS ALUNOS E ALERTAS DE ABANDONO
-      ============================================================ -->
+      <!-- SUBPÁGINA 5: SITUAÇÃO DOS ALUNOS E ALERTAS DE ABANDONO -->
       <section id="subpage-alertas" class="subpage">
         <div class="card">
           <div class="card-header">
             <div>
-              <span class="card-tag">TABELA: public.alerta_abandono</span>
               <h2>Alunos em Risco de Abandono</h2>
             </div>
             <button type="button" class="btn btn-primary btn-sm" id="btnRecalcularAlertas">
@@ -490,7 +474,6 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <span class="card-tag">SITUAÇÃO DAS MATRÍCULAS</span>
               <h3>Status, Afastamentos e Regra de Cobrança</h3>
             </div>
           </div>

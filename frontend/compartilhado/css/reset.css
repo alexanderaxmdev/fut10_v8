@@ -1,3 +1,7 @@
+/* =====================================================================
+   FUT10 • RESET GLOBAL
+   ===================================================================== */
+
 *,
 *::before,
 *::after {
@@ -6,11 +10,16 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
 }
 
 body {
   margin: 0;
   padding: 0;
+  max-width: 100vw;
+  overflow-x: hidden;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+  line-height: 1.45;
 }
 
 img,
@@ -25,4 +34,5 @@ input,
 select,
 textarea {
   font: inherit;
+  max-width: 100%;
 }

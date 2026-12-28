@@ -3,6 +3,7 @@
    ===================================================================== */
 
 const API_BASE = '/api/alunos-familias';
+const STORAGE_SESSAO = 'fut10_sessao';
 
 const SUBPAGE_TITLES = {
   lista: 'Lista de Alunos',
@@ -28,7 +29,17 @@ let selectedFichaAlunoId = '';
 // =====================================================================
 
 function getAuthToken() {
-  return window.__FUT10_TOKEN__ || sessionStorage.getItem('fut10_token') || '';
+  if (window.__FUT10_TOKEN__) return window.__FUT10_TOKEN__;
+  try {
+    const sessaoRaw = sessionStorage.getItem(STORAGE_SESSAO);
+    if (sessaoRaw) {
+      const sessao = JSON.parse(sessaoRaw);
+      if (sessao?.token) return sessao.token;
+    }
+  } catch {
+    // Ignora erro de parse no sessionStorage
+  }
+  return sessionStorage.getItem('fut10_token') || '';
 }
 
 async function apiRequest(path, options = {}) {
@@ -40,6 +51,7 @@ async function apiRequest(path, options = {}) {
   };
 
   const response = await fetch(`${API_BASE}${path}`, {
+    credentials: 'same-origin',
     ...options,
     headers
   });
@@ -66,17 +78,6 @@ async function apiRequest(path, options = {}) {
 // =====================================================================
 // UTILITÁRIOS DE FORMATAÇÃO E VALIDAÇÃO
 // =====================================================================
-
-function uuid() {
-  if (globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function') {
-    return globalThis.crypto.randomUUID();
-  }
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    const v = c === 'x' ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
-}
 
 function onlyDigits(value) {
   return String(value || '').replace(/\D+/g, '');
@@ -652,6 +653,7 @@ formAluno.addEventListener('submit', async (event) => {
       const token = getAuthToken();
       const uploadRes = await fetch(`${API_BASE}/upload-foto`, {
         method: 'POST',
+        credentials: 'same-origin',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: formData
       });
@@ -1192,7 +1194,6 @@ function renderFichaIndividual() {
     <article class="card">
       <div class="card-header">
         <div>
-          <span class="card-tag">RESPONSÁVEIS</span>
           <h3>Responsáveis Vinculados</h3>
         </div>
       </div>
@@ -1204,7 +1205,6 @@ function renderFichaIndividual() {
     <article class="card">
       <div class="card-header">
         <div>
-          <span class="card-tag">IRMÃOS</span>
           <h3>Irmãos Identificados</h3>
         </div>
       </div>
@@ -1214,7 +1214,6 @@ function renderFichaIndividual() {
     <article class="card">
       <div class="card-header">
         <div>
-          <span class="card-tag">ESPORTIVO E FINANCEIRO</span>
           <h3>Matrículas e Situação</h3>
         </div>
       </div>

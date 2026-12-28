@@ -1,4 +1,9 @@
+/* =====================================================================
+   FUT10 • VARIÁVEIS GLOBAIS (PALETA PSG + DOURADO + ESTADOS)
+   ===================================================================== */
+
 :root {
+  /* Paleta PSG base */
   --psg-navy-950: #061224;
   --psg-navy-900: #0b1f3a;
   --psg-navy-800: #122d52;
@@ -10,5 +15,29 @@
   --psg-ice: #f4f7fb;
   --psg-border: #d5dfec;
   --psg-text-main: #0b1f3a;
+  --psg-text: var(--psg-text-main);
   --psg-text-muted: #52647a;
+  --psg-muted: var(--psg-text-muted);
+
+  /* Dourado e detalhes */
+  --psg-gold: #c8a45d;
+  --psg-gold-soft: rgba(200, 164, 93, 0.34);
+
+  /* Feedback */
+  --success-bg: #e7f6ed;
+  --success-text: #146c38;
+  --success-border: #9fd5b4;
+  --error-bg: #fde8ec;
+  --error-text: #a60b24;
+  --error-border: #f3b2ad;
+
+  /* Cantos, sombras e layout */
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --raio-card: 16px;
+  --nav-altura: 68px;
+  --shadow-sm: 0 6px 16px rgba(6, 18, 36, 0.06);
+  --shadow-md: 0 20px 45px rgba(6, 18, 36, 0.24);
+  --transition-fast: 0.2s ease;
 }

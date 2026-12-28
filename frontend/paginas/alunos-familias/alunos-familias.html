@@ -4,42 +4,44 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FUT10 • Alunos e Famílias</title>
+  <meta name="theme-color" content="#0b1c3d" />
+  <link rel="stylesheet" href="../../compartilhado/css/variaveis.css" />
+  <link rel="stylesheet" href="../../compartilhado/css/reset.css" />
+  <link rel="stylesheet" href="../../compartilhado/css/global-header.css" />
   <link rel="stylesheet" href="./alunos-familias.css" />
 </head>
-<body>
+<body class="fut10-app">
   <div class="app-shell">
-    <!-- Faixa superior estilo PSG -->
-    <div class="top-stripe" aria-hidden="true">
-      <span class="stripe-navy"></span>
-      <span class="stripe-red"></span>
-      <span class="stripe-white"></span>
-      <span class="stripe-red"></span>
-      <span class="stripe-navy"></span>
-    </div>
+    <div class="psg-faixa-topo" aria-hidden="true"></div>
 
-    <!-- Cabeçalho Mobile First -->
-    <header class="topbar">
-      <div class="brand-group">
-        <div class="crest-badge" aria-hidden="true">
-          <span class="crest-ring">FUT10</span>
-        </div>
-        <div class="brand-text">
-          <span class="brand-kicker">FAMÍLIA 01 • ESCOLINHA</span>
-          <h1 class="page-title" id="subpageTitle">Lista de Alunos</h1>
+    <header class="app-header">
+      <div class="app-marca">
+        <img
+          src="../../compartilhado/imagens/logo/logo.png"
+          alt="Escudo FUT 10"
+          class="app-logo"
+        />
+        <div class="app-marca-texto">
+          <span class="app-subtitulo">FUT 10 • ESCOLINHA</span>
+          <h1 class="app-titulo" id="subpageTitle">Lista de Alunos</h1>
         </div>
       </div>
 
       <div class="header-actions">
-        <button type="button" class="btn btn-ghost-light btn-sm" id="btnResetDemo" title="Restaurar dados iniciais de teste">
-          Demo
+        <button
+          type="button"
+          class="header-btn"
+          id="btnResetDemo"
+          title="Recarregar dados do servidor"
+        >
+          Atualizar
         </button>
-        <a href="../dashboard/dashboard.html" class="btn btn-ghost-light btn-sm">
+        <a href="../dashboard/dashboard.html" class="header-btn header-btn--painel">
           Painel
         </a>
       </div>
     </header>
 
-    <!-- Navegação das 5 Subpáginas -->
     <nav class="subnav" aria-label="Subpáginas de Alunos e Famílias">
       <button type="button" class="subnav-btn is-active" data-subpage="lista">
         Lista
@@ -58,14 +60,10 @@
       </button>
     </nav>
 
-    <!-- Barra de feedback / mensagens de erro ou sucesso -->
     <div id="feedbackBanner" class="feedback-banner is-hidden" role="alert" aria-live="polite"></div>
 
-    <!-- Conteúdo Principal -->
     <main class="main-content">
-      <!-- ============================================================
-           SUBPÁGINA 1: LISTA DE ALUNOS
-      ============================================================ -->
+      <!-- SUBPÁGINA 1: LISTA DE ALUNOS -->
       <section id="subpage-lista" class="subpage is-active" aria-labelledby="subpageTitle">
         <div class="kpi-grid">
           <article class="kpi-card">
@@ -98,8 +96,8 @@
               <label for="filtroStatusAluno">Status</label>
               <select id="filtroStatusAluno">
                 <option value="TODOS">Todos</option>
-                <option value="ATIVO" selected>Ativos (ATIVO)</option>
-                <option value="INATIVO">Inativos (INATIVO)</option>
+                <option value="ATIVO" selected>Ativos</option>
+                <option value="INATIVO">Inativos</option>
               </select>
             </div>
 
@@ -112,14 +110,11 @@
         <div id="listaAlunosContainer" class="cards-stack"></div>
       </section>
 
-      <!-- ============================================================
-           SUBPÁGINA 2: CADASTRO / EDIÇÃO DE ALUNO (public.aluno)
-      ============================================================ -->
+      <!-- SUBPÁGINA 2: CADASTRO / EDIÇÃO DE ALUNO -->
       <section id="subpage-cadastro-aluno" class="subpage">
         <form id="formAluno" class="card form-card" novalidate>
           <div class="card-header">
             <div>
-              <span class="card-tag">TABELA: public.aluno</span>
               <h2 id="formAlunoTitulo">Cadastrar Novo Aluno</h2>
             </div>
             <button type="button" class="btn btn-secondary btn-sm" id="btnCancelarEdicaoAluno">
@@ -128,7 +123,7 @@
           </div>
 
           <p class="helper-note">
-            Campos com <strong>*</strong> são obrigatórios no banco de dados (<code>chk_aluno_obrigatorios</code> e CPF de 11 dígitos).
+            Campos com <strong>*</strong> são obrigatórios
           </p>
 
           <input type="hidden" id="alunoId" name="id" />
@@ -167,7 +162,7 @@
                 required
                 placeholder="Somente números (11 dígitos)"
               />
-              <small class="field-hint">O banco exige exatamente 11 dígitos numéricos únicos.</small>
+              <small class="field-hint">Exatamente 11 dígitos numéricos únicos.</small>
             </div>
           </div>
 
@@ -175,8 +170,8 @@
             <div class="field-group">
               <label for="alunoStatus">Status do aluno *</label>
               <select id="alunoStatus" name="status" required>
-                <option value="ATIVO" selected>ATIVO</option>
-                <option value="INATIVO">INATIVO</option>
+                <option value="ATIVO" selected>Ativo</option>
+                <option value="INATIVO">Inativo</option>
               </select>
             </div>
 
@@ -184,9 +179,9 @@
               <label for="alunoPeDominante">Pé dominante</label>
               <select id="alunoPeDominante" name="pe_dominante">
                 <option value="">Não informado</option>
-                <option value="DIREITO">DIREITO</option>
-                <option value="ESQUERDO">ESQUERDO</option>
-                <option value="AMBIDESTRO">AMBIDESTRO</option>
+                <option value="DIREITO">Direito</option>
+                <option value="ESQUERDO">Esquerdo</option>
+                <option value="AMBIDESTRO">Ambidestro</option>
               </select>
             </div>
           </div>
@@ -205,21 +200,22 @@
             </div>
 
             <div class="field-group">
-  <label for="alunoFotoArquivo">Foto do aluno *</label>
-  <input
-    type="file"
-    id="alunoFotoArquivo"
-    name="foto"
-    accept="image/png,image/jpeg,image/webp,image/gif"
-  />
-  <input type="hidden" id="alunoFotoUrl" name="foto_url" />
-  <small class="field-hint">Escolha uma imagem (JPG, PNG ou WEBP). Na edição, só selecione se quiser trocar a foto.</small>
-  <img
-    id="alunoFotoPreview"
-    alt="Prévia da foto do aluno"
-    style="display:none; width:72px; height:72px; object-fit:cover; border-radius:50%; margin-top:8px; border:2px solid var(--psg-navy);"
-  />
-</div>
+              <label for="alunoFotoArquivo">Foto do aluno *</label>
+              <input
+                type="file"
+                id="alunoFotoArquivo"
+                name="foto"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+              />
+              <input type="hidden" id="alunoFotoUrl" name="foto_url" />
+              <small class="field-hint">JPG, PNG ou WEBP. Na edição, só selecione se quiser trocar.</small>
+              <img
+                id="alunoFotoPreview"
+                alt="Prévia da foto do aluno"
+                class="foto-preview"
+              />
+            </div>
+          </div>
 
           <div class="field-group">
             <label for="alunoEndereco">Endereço completo *</label>
@@ -267,7 +263,7 @@
               required
               placeholder="Alergias, asma, restrições médicas ou 'Nenhuma restrição informada'"
             ></textarea>
-            <small class="field-hint">Obrigatório não vazio no banco (<code>informacoes_saude</code>).</small>
+            <small class="field-hint">Obrigatório não vazio.</small>
           </div>
 
           <hr class="section-divider" />
@@ -276,14 +272,14 @@
 
           <div class="grid-2">
             <div class="field-group">
-              <label for="alunoFamiliaInicial">Família (<code>familia_aluno</code>)</label>
+              <label for="alunoFamiliaInicial">Família</label>
               <select id="alunoFamiliaInicial" name="familia_id">
                 <option value="">Sem família vinculada agora</option>
               </select>
             </div>
 
             <div class="field-group">
-              <label for="alunoResponsavelInicial">Responsável (<code>aluno_responsavel</code>)</label>
+              <label for="alunoResponsavelInicial">Responsável</label>
               <select id="alunoResponsavelInicial" name="responsavel_id">
                 <option value="">Sem responsável vinculado agora</option>
               </select>
@@ -295,16 +291,16 @@
               <div class="field-group">
                 <label for="alunoTipoRelacionamentoInicial">Tipo de relacionamento</label>
                 <select id="alunoTipoRelacionamentoInicial" name="tipo_relacionamento">
-                  <option value="MAE">MAE</option>
-                  <option value="PAI">PAI</option>
-                  <option value="AVO">AVO</option>
-                  <option value="AVOA">AVOA</option>
-                  <option value="TIO">TIO</option>
-                  <option value="TIA">TIA</option>
-                  <option value="IRMAO">IRMAO</option>
-                  <option value="IRMA">IRMA</option>
-                  <option value="RESPONSAVEL_LEGAL">RESPONSAVEL_LEGAL</option>
-                  <option value="OUTRO">OUTRO</option>
+                  <option value="MAE">Mãe</option>
+                  <option value="PAI">Pai</option>
+                  <option value="AVO">Avô</option>
+                  <option value="AVOA">Avó</option>
+                  <option value="TIO">Tio</option>
+                  <option value="TIA">Tia</option>
+                  <option value="IRMAO">Irmão</option>
+                  <option value="IRMA">Irmã</option>
+                  <option value="RESPONSAVEL_LEGAL">Responsável legal</option>
+                  <option value="OUTRO">Outro</option>
                 </select>
               </div>
 
@@ -333,14 +329,11 @@
         </form>
       </section>
 
-      <!-- ============================================================
-           SUBPÁGINA 3: RESPONSÁVEIS & VÍNCULO ALUNO-RESPONSÁVEL
-      ============================================================ -->
+      <!-- SUBPÁGINA 3: RESPONSÁVEIS & VÍNCULO ALUNO-RESPONSÁVEL -->
       <section id="subpage-responsaveis" class="subpage">
         <form id="formResponsavel" class="card form-card" novalidate>
           <div class="card-header">
             <div>
-              <span class="card-tag">TABELA: public.responsavel</span>
               <h2 id="formResponsavelTitulo">Cadastrar Responsável</h2>
             </div>
             <button type="button" class="btn btn-secondary btn-sm" id="btnLimparResponsavel">
@@ -376,8 +369,8 @@
             <div class="field-group">
               <label for="respAtivo">Situação</label>
               <select id="respAtivo" name="ativo">
-                <option value="true" selected>Ativo (true)</option>
-                <option value="false">Inativo (false)</option>
+                <option value="true" selected>Ativo</option>
+                <option value="false">Inativo</option>
               </select>
             </div>
           </div>
@@ -390,8 +383,7 @@
         <form id="formVincularResponsavel" class="card form-card" novalidate>
           <div class="card-header">
             <div>
-              <span class="card-tag">TABELA: public.aluno_responsavel</span>
-              <h2>Vincular Aluno e Responsável</h2>
+              <h2>Vincular Responsável</h2>
             </div>
           </div>
 
@@ -411,24 +403,24 @@
             <div class="field-group">
               <label for="vincTipoRelacionamento">Tipo de relacionamento *</label>
               <select id="vincTipoRelacionamento" name="tipo_relacionamento" required>
-                <option value="MAE">MAE</option>
-                <option value="PAI">PAI</option>
-                <option value="AVO">AVO</option>
-                <option value="AVOA">AVOA</option>
-                <option value="TIO">TIO</option>
-                <option value="TIA">TIA</option>
-                <option value="IRMAO">IRMAO</option>
-                <option value="IRMA">IRMA</option>
-                <option value="RESPONSAVEL_LEGAL">RESPONSAVEL_LEGAL</option>
-                <option value="OUTRO">OUTRO</option>
+                <option value="MAE">Mãe</option>
+                <option value="PAI">Pai</option>
+                <option value="AVO">Avô</option>
+                <option value="AVOA">Avó</option>
+                <option value="TIO">Tio</option>
+                <option value="TIA">Tia</option>
+                <option value="IRMAO">Irmão</option>
+                <option value="IRMA">Irmã</option>
+                <option value="RESPONSAVEL_LEGAL">Responsável legal</option>
+                <option value="OUTRO">Outro</option>
               </select>
             </div>
 
             <div class="field-group">
-              <label for="vincAtivo">Vínculo ativo</label>
+              <label for="vincAtivo">Situação do vínculo</label>
               <select id="vincAtivo" name="ativo">
-                <option value="true" selected>Ativo (true)</option>
-                <option value="false">Inativo (false)</option>
+                <option value="true" selected>Ativo</option>
+                <option value="false">Inativo</option>
               </select>
             </div>
           </div>
@@ -461,14 +453,11 @@
         </div>
       </section>
 
-      <!-- ============================================================
-           SUBPÁGINA 4: FAMÍLIAS E IRMÃOS
-      ============================================================ -->
+      <!-- SUBPÁGINA 4: FAMÍLIAS E IRMÃOS -->
       <section id="subpage-familias" class="subpage">
         <form id="formFamilia" class="card form-card" novalidate>
           <div class="card-header">
             <div>
-              <span class="card-tag">TABELA: public.familia</span>
               <h2 id="formFamiliaTitulo">Nova Família</h2>
             </div>
             <button type="button" class="btn btn-secondary btn-sm" id="btnLimparFamilia">
@@ -498,7 +487,6 @@
         <form id="formVincularFamiliaAluno" class="card form-card" novalidate>
           <div class="card-header">
             <div>
-              <span class="card-tag">TABELA: public.familia_aluno</span>
               <h2>Associar Aluno à Família</h2>
             </div>
           </div>
@@ -516,10 +504,10 @@
           </div>
 
           <div class="field-group">
-            <label for="famAlunoAtivo">Status do vínculo na família</label>
+            <label for="famAlunoAtivo">Situação na família</label>
             <select id="famAlunoAtivo" name="ativo">
-              <option value="true" selected>Ativo (true)</option>
-              <option value="false">Inativo (false)</option>
+              <option value="true" selected>Ativo</option>
+              <option value="false">Inativo</option>
             </select>
           </div>
 
@@ -531,9 +519,7 @@
         <div id="listaFamiliasContainer" class="cards-stack"></div>
       </section>
 
-      <!-- ============================================================
-           SUBPÁGINA 5: FICHA INDIVIDUAL DO ALUNO
-      ============================================================ -->
+      <!-- SUBPÁGINA 5: FICHA INDIVIDUAL DO ALUNO -->
       <section id="subpage-ficha" class="subpage">
         <div class="card filter-card">
           <div class="field-group">

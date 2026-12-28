@@ -1,14 +1,17 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FUT 10 — Painel</title>
   <meta name="robots" content="noindex, nofollow" />
-  <meta name="theme-color" content="#0b1f3a" />
+  <meta name="theme-color" content="#0b1c3d" />
+  <link rel="stylesheet" href="../../compartilhado/css/variaveis.css" />
+  <link rel="stylesheet" href="../../compartilhado/css/reset.css" />
+  <link rel="stylesheet" href="../../compartilhado/css/global-header.css" />
   <link rel="stylesheet" href="./dashboard.css" />
 </head>
-<body class="fut10-app">
+<body class="fut10-app is-dashboard" data-page="dashboard">
   <div class="psg-faixa-topo" aria-hidden="true"></div>
 
   <!-- Cabeçalho compacto estilo app -->
@@ -166,15 +169,27 @@
 
     <div class="sheet-lista">
       <a class="sheet-item is-atual" href="./dashboard.html">
-        <span class="sheet-badge sheet-badge--vermelho">INÍCIO</span>
+        <span class="sheet-badge sheet-badge--vermelho" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5" />
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" />
+          </svg>
+        </span>
         <div>
           <strong>Painel</strong>
           <span>Resumo e indicadores da escolinha</span>
         </div>
       </a>
 
-      <a class="sheet-item" href="../gestao-esportiva/turmas/lista-turmas/lista-turmas.html" data-permissao="MATRICULA_GERENCIAR">
-        <span class="sheet-badge">02</span>
+      <a class="sheet-item" href="../gestao-esportiva/gestao-esportiva.html" data-permissao="MATRICULA_GERENCIAR">
+        <span class="sheet-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 3a9 9 0 0 1 0 18" />
+            <path d="M3.6 9h16.8" />
+            <path d="M3.6 15h16.8" />
+          </svg>
+        </span>
         <div>
           <strong>Gestão Esportiva</strong>
           <span>Categorias, turmas, horários, calendário e alertas</span>
@@ -182,7 +197,12 @@
       </a>
 
       <a class="sheet-item" href="../controle-caixa/caixa-atual/caixa-atual.html" data-permissao="CAIXA_ABRIR_FECHAR">
-        <span class="sheet-badge">06</span>
+        <span class="sheet-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v20" />
+            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+          </svg>
+        </span>
         <div>
           <strong>Controle de Caixa</strong>
           <span>Abrir, consultar, fechar e reabrir caixa</span>
@@ -190,7 +210,12 @@
       </a>
 
       <a class="sheet-item" href="../administracao-sistema/usuarios/usuarios.html" data-permissao="USUARIOS_GERENCIAR">
-        <span class="sheet-badge">07</span>
+        <span class="sheet-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </span>
         <div>
           <strong>Administração e Sistema</strong>
           <span>Usuários, permissões, configurações e auditoria</span>
@@ -198,7 +223,14 @@
       </a>
 
       <a class="sheet-item" href="../administracao-sistema/relatorios/relatorios.html" data-permissao="RELATORIOS_VER">
-        <span class="sheet-badge">REL</span>
+        <span class="sheet-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18" />
+            <path d="M18 17V9" />
+            <path d="M13 17V5" />
+            <path d="M8 17v-3" />
+          </svg>
+        </span>
         <div>
           <strong>Relatórios</strong>
           <span>Consultas financeiras, frequência e estoque</span>
@@ -261,7 +293,7 @@
     <button
       type="button"
       id="btn-menu-mais"
-      class="nav-item nav-item--ativo"
+      class="nav-item"
       aria-expanded="false"
       aria-controls="menu-mais-sheet"
     >
