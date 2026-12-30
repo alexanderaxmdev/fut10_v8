@@ -26,17 +26,32 @@ const criarUsuarioSchema = z.object({
   nome: z.string().trim().min(2, 'Nome é obrigatório.').max(150),
   perfil: perfilSchema,
   ativo: z.boolean().optional().default(true),
-  usuario: z.string().trim().min(3, 'Usuário de login deve ter ao menos 3 caracteres.').max(60),
+  usuario: z
+    .string()
+    .trim()
+    .min(3, 'Usuário de login deve ter ao menos 3 caracteres.')
+    .max(60)
+    .transform((v) => v.toLowerCase()),
   senha: z.string().min(6, 'Senha deve ter ao menos 6 caracteres.').max(128),
 });
 
-const atualizarUsuarioSchema = z.object({
-  nome: z.string().trim().min(2).max(150).optional(),
-  perfil: perfilSchema.optional(),
-  ativo: z.boolean().optional(),
-  usuario: z.string().trim().min(3).max(60).optional(),
-  senha: z.string().min(6).max(128).optional(),
-});
+const atualizarUsuarioSchema = z
+  .object({
+    nome: z.string().trim().min(2).max(150).optional(),
+    perfil: perfilSchema.optional(),
+    ativo: z.boolean().optional(),
+    usuario: z
+      .string()
+      .trim()
+      .min(3)
+      .max(60)
+      .transform((v) => v.toLowerCase())
+      .optional(),
+    senha: z.string().min(6).max(128).optional(),
+  })
+  .refine((obj) => Object.keys(obj).length > 0, {
+    message: 'Informe ao menos um campo para atualizar.',
+  });
 
 const perfilPermissoesSchema = z.object({
   perfil: perfilSchema,
@@ -73,13 +88,29 @@ const dashboardComponenteSchema = z.object({
   configuracoes_json: z.record(z.any()).optional().default({}),
 });
 
-async function exigirPermissaoAdmin(usuarioId, codigo = 'USUARIOS_GERENCIAR') {
-  const permitida = await verificarPermissaoUsuario(usuarioId, codigo);
-  if (!permitida) {
-    const err = new Error(`Sem permissão (${codigo}).`);
-    err.statusCode = 403;
-    throw err;
+function criarErroHttp(statusCode, mensagem) {
+  const err = new Error(mensagem);
+  err.statusCode = statusCode;
+  err.publicMessage = mensagem;
+  err.expose = true;
+  return err;
+}
+
+function validarUsuarioSolicitante(usuarioId) {
+  const parsed = uuidSchema.safeParse(usuarioId);
+  if (!parsed.success) {
+    throw criarErroHttp(401, 'Sessão inválida ou expirada.');
   }
+  return parsed.data;
+}
+
+async function exigirPermissaoAdmin(usuarioId, codigo = 'USUARIOS_GERENCIAR') {
+  const atorId = validarUsuarioSolicitante(usuarioId);
+  const permitida = await verificarPermissaoUsuario(atorId, codigo);
+  if (!permitida) {
+    throw criarErroHttp(403, `Sem permissão (${codigo}).`);
+  }
+  return atorId;
 }
 
 export async function obterUsuarios(usuarioId) {
@@ -157,8 +188,18 @@ export async function executarPresetOperador(usuarioId, id, body) {
 
 export async function obterHistoricoLogin(usuarioId, query = {}) {
   await exigirPermissaoAdmin(usuarioId);
-  const sucesso =
-    query.sucesso === 'true' ? true : query.sucesso === 'false' ? false : undefined;
+
+  let sucesso;
+  if (typeof query.sucesso === 'boolean') {
+    sucesso = query.sucesso;
+  } else if (query.sucesso === 'true') {
+    sucesso = true;
+  } else if (query.sucesso === 'false') {
+    sucesso = false;
+  } else if (query.sucesso !== undefined && query.sucesso !== '') {
+    throw criarErroHttp(400, 'Filtro sucesso inválido (use true ou false).');
+  }
+
   const usuarioFiltro = query.usuario_id ? uuidSchema.parse(query.usuario_id) : undefined;
   const limite = Math.min(Math.max(Number(query.limite) || 200, 1), 1000);
 
@@ -175,9 +216,12 @@ export async function obterConfiguracoes(usuarioId) {
 }
 
 export async function atualizarConfiguracao(usuarioId, body) {
-  await exigirPermissaoAdmin(usuarioId);
+  const atorId = await exigirPermissaoAdmin(usuarioId, 'USUARIOS_GERENCIAR').catch(async () => {
+    await exigirPermissaoAdmin(usuarioId, 'PRECO_ALTERAR');
+    return usuarioId;
+  });
   const parsed = configuracaoSchema.parse(body);
-  return salvarConfiguracao(usuarioId, parsed);
+  return salvarConfiguracao(atorId, parsed);
 }
 
 export async function obterDashboardComponentes(usuarioId) {
@@ -193,7 +237,16 @@ export async function atualizarDashboardComponente(usuarioId, body) {
 
 export async function obterAuditLog(usuarioId, query = {}) {
   await exigirPermissaoAdmin(usuarioId);
-  const acao = ['INSERT', 'UPDATE', 'DELETE'].includes(query.acao) ? query.acao : undefined;
+
+  let acao;
+  if (query.acao !== undefined && query.acao !== '') {
+    const candidato = String(query.acao).trim().toUpperCase();
+    if (!['INSERT', 'UPDATE', 'DELETE'].includes(candidato)) {
+      throw criarErroHttp(400, 'Filtro acao inválido (use INSERT, UPDATE ou DELETE).');
+    }
+    acao = candidato;
+  }
+
   const registroId = query.registro_id ? uuidSchema.parse(query.registro_id) : undefined;
   const limite = Math.min(Math.max(Number(query.limite) || 200, 1), 1000);
 

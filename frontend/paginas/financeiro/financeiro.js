@@ -94,7 +94,7 @@ async function apiRequest(path, options = {}) {
   return data;
 }
 
-function openSubpage(name) {
+function openSubpage(name, { updateHash = false } = {}) {
   if (!SUBPAGE_TITLES[name]) return;
   if (subpageTitleEl) subpageTitleEl.textContent = SUBPAGE_TITLES[name];
 
@@ -106,12 +106,23 @@ function openSubpage(name) {
     sec.classList.toggle('is-active', sec.id === `subpage-${name}`);
   });
 
+  if (updateHash && window.location.hash !== `#${name}`) {
+    history.replaceState(null, '', `#${name}`);
+  }
+
   if (feedbackBanner) feedbackBanner.className = 'feedback-banner is-hidden';
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 subnavButtons.forEach((btn) => {
-  btn.addEventListener('click', () => openSubpage(btn.dataset.subpage));
+  btn.addEventListener('click', () => openSubpage(btn.dataset.subpage, { updateHash: true }));
+});
+
+window.addEventListener('hashchange', () => {
+  const hash = (window.location.hash || '').replace('#', '');
+  if (SUBPAGE_TITLES[hash]) {
+    openSubpage(hash);
+  }
 });
 
 const descontoTipo = document.getElementById('desconto-tipo');
@@ -369,11 +380,11 @@ document.addEventListener('click', (e) => {
   if (!btn) return;
 
   if (btn.dataset.fillManual) {
-    openSubpage('mensalidades');
+    openSubpage('mensalidades', { updateHash: true });
     const input = document.querySelector('#form-ajuste-manual [name="mensalidade_id"]');
     if (input) input.value = btn.dataset.fillManual;
   } else if (btn.dataset.pagarMensalidade) {
-    openSubpage('receber');
+    openSubpage('receber', { updateHash: true });
     const input = document.querySelector('#form-alocacao [name="mensalidade_id"]');
     if (input) input.value = btn.dataset.pagarMensalidade;
   }
@@ -395,6 +406,10 @@ document.getElementById('btnAtualizarFinanceiro')?.addEventListener('click', asy
 });
 
 (async function init() {
+  const hash = (window.location.hash || '').replace('#', '');
+  if (SUBPAGE_TITLES[hash]) {
+    openSubpage(hash);
+  }
   try {
     await Promise.all([carregarResumo(), carregarMensalidades(), carregarSecundarias()]);
   } catch (err) {

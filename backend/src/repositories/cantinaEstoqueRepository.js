@@ -1,5 +1,20 @@
 import { pool, withAuditContext } from '../config/db.js';
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function assertUuid(valor, rotulo = 'ID') {
+  const id = String(valor || '').trim();
+  if (!UUID_REGEX.test(id)) {
+    const err = new Error(`${rotulo} inválido (UUID esperado).`);
+    err.statusCode = 400;
+    err.publicMessage = `${rotulo} inválido.`;
+    err.expose = true;
+    throw err;
+  }
+  return id;
+}
+
 export async function listarProdutos() {
   const { rows } = await pool.query(`
     SELECT
@@ -19,7 +34,8 @@ export async function listarProdutos() {
 }
 
 export async function criarProduto(usuarioId, dados) {
-  return withAuditContext(usuarioId, async (client) => {
+  const actorId = assertUuid(usuarioId, 'Usuário');
+  return withAuditContext(actorId, async (client) => {
     const { rows } = await client.query(
       `
       INSERT INTO public.produto (nome, tipo, preco_atual, estoque_atual, estoque_minimo, ativo)
@@ -40,7 +56,9 @@ export async function criarProduto(usuarioId, dados) {
 }
 
 export async function atualizarProduto(usuarioId, id, dados) {
-  return withAuditContext(usuarioId, async (client) => {
+  const actorId = assertUuid(usuarioId, 'Usuário');
+  const produtoId = assertUuid(id, 'Produto');
+  return withAuditContext(actorId, async (client) => {
     const { rows } = await client.query(
       `
       UPDATE public.produto
@@ -52,7 +70,7 @@ export async function atualizarProduto(usuarioId, id, dados) {
        WHERE id = $1
        RETURNING *
       `,
-      [id, dados.nome, dados.tipo, dados.preco_atual, dados.estoque_minimo, dados.ativo]
+      [produtoId, dados.nome, dados.tipo, dados.preco_atual, dados.estoque_minimo, dados.ativo]
     );
     return rows[0] || null;
   });
@@ -79,7 +97,11 @@ export async function listarMovimentosEstoque() {
 }
 
 export async function registrarMovimentoEstoque(usuarioId, dados) {
-  return withAuditContext(usuarioId, async (client) => {
+  const actorId = assertUuid(usuarioId, 'Usuário');
+  const produtoId = assertUuid(dados.produto_id, 'Produto');
+  const vendaId = dados.venda_id ? assertUuid(dados.venda_id, 'Venda') : null;
+
+  return withAuditContext(actorId, async (client) => {
     const { rows } = await client.query(
       `
       INSERT INTO public.estoque_movimento (produto_id, quantidade, tipo, venda_id, usuario_id, observacao)
@@ -87,11 +109,11 @@ export async function registrarMovimentoEstoque(usuarioId, dados) {
       RETURNING *
       `,
       [
-        dados.produto_id,
+        produtoId,
         dados.quantidade,
         dados.tipo,
-        dados.venda_id ?? null,
-        usuarioId,
+        vendaId,
+        actorId,
         dados.observacao ?? null,
       ]
     );
@@ -122,7 +144,34 @@ export async function listarVendas() {
 }
 
 export async function criarVendaCompleta(usuarioId, dados) {
-  return withAuditContext(usuarioId, async (client) => {
+  const actorId = assertUuid(usuarioId, 'Usuário');
+  const alunoId = dados.aluno_id ? assertUuid(dados.aluno_id, 'Aluno') : null;
+  const responsavelId = dados.responsavel_id ? assertUuid(dados.responsavel_id, 'Responsável') : null;
+
+  return withAuditContext(actorId, async (client) => {
+    let caixaId = null;
+
+    if (!dados.fiado_autorizado && dados.pagamento) {
+      const { rows: caixaRows } = await client.query(
+        `
+        SELECT id
+          FROM public.caixa_diario
+         WHERE status IN ('ABERTO', 'REABERTO')
+         ORDER BY data_referencia DESC
+         LIMIT 1
+         FOR UPDATE SKIP LOCKED
+        `
+      );
+      if (!caixaRows[0]) {
+        const err = new Error('Não há caixa aberto ou reaberto para registrar o pagamento.');
+        err.statusCode = 422;
+        err.publicMessage = 'Não há caixa aberto ou reaberto para registrar o pagamento.';
+        err.expose = true;
+        throw err;
+      }
+      caixaId = caixaRows[0].id;
+    }
+
     const { rows: vendaRows } = await client.query(
       `
       INSERT INTO public.venda (
@@ -138,25 +187,28 @@ export async function criarVendaCompleta(usuarioId, dados) {
       RETURNING *
       `,
       [
-        dados.aluno_id ?? null,
-        dados.responsavel_id ?? null,
+        alunoId,
+        responsavelId,
         dados.fiado_autorizado ? 'FIADO' : 'ABERTA',
         Boolean(dados.fiado_autorizado),
         Boolean(dados.exceder_limite_autorizado),
-        dados.fiado_autorizado ? usuarioId : null,
+        dados.fiado_autorizado ? actorId : null,
         dados.fiado_autorizado ? dados.motivo_fiado : null,
       ]
     );
     const venda = vendaRows[0];
 
     for (const item of dados.itens) {
+      const produtoId = assertUuid(item.produto_id, 'Produto');
       const { rows: prodRows } = await client.query(
         `SELECT preco_atual FROM public.produto WHERE id = $1 AND ativo = true`,
-        [item.produto_id]
+        [produtoId]
       );
       if (!prodRows[0]) {
         const err = new Error('Produto não encontrado ou inativo.');
         err.statusCode = 404;
+        err.publicMessage = 'Produto não encontrado ou inativo.';
+        err.expose = true;
         throw err;
       }
 
@@ -166,30 +218,21 @@ export async function criarVendaCompleta(usuarioId, dados) {
         INSERT INTO public.item_venda (venda_id, produto_id, quantidade, preco_unitario)
         VALUES ($1, $2, $3, $4)
         `,
-        [venda.id, item.produto_id, item.quantidade, prodRows[0].preco_atual]
+        [venda.id, produtoId, item.quantidade, prodRows[0].preco_atual]
       );
     }
 
-    if (!dados.fiado_autorizado && dados.pagamento) {
-      const { rows: caixaRows } = await client.query(
-        `
-        SELECT id
-          FROM public.caixa_diario
-         WHERE status IN ('ABERTO', 'REABERTO')
-         ORDER BY data_referencia DESC
-         LIMIT 1
-        `
+    if (!dados.fiado_autorizado && dados.pagamento && caixaId) {
+      const { rows: vendaAtual } = await client.query(
+        `SELECT valor_total FROM public.venda WHERE id = $1 FOR UPDATE`,
+        [venda.id]
       );
-      if (!caixaRows[0]) {
-        const err = new Error('Não há caixa aberto ou reaberto para registrar o pagamento.');
-        err.statusCode = 422;
+      if (!vendaAtual[0]) {
+        const err = new Error('Venda não encontrada após inclusão dos itens.');
+        err.statusCode = 500;
         throw err;
       }
 
-      const { rows: vendaAtual } = await client.query(
-        `SELECT valor_total FROM public.venda WHERE id = $1`,
-        [venda.id]
-      );
       const valorPagamento = Number(dados.pagamento.valor ?? vendaAtual[0].valor_total);
 
       const { rows: pagRows } = await client.query(
@@ -198,7 +241,7 @@ export async function criarVendaCompleta(usuarioId, dados) {
         VALUES ($1, $2, $3, $4, $5)
         RETURNING *
         `,
-        [venda.id, caixaRows[0].id, valorPagamento, dados.pagamento.forma_pagamento, usuarioId]
+        [venda.id, caixaId, valorPagamento, dados.pagamento.forma_pagamento, actorId]
       );
 
       const parcelas = Number(dados.pagamento.total_parcelas || 1);
@@ -248,14 +291,17 @@ export async function listarFiadosAtrasados() {
 }
 
 export async function registrarEstornoVenda(usuarioId, dados) {
-  return withAuditContext(usuarioId, async (client) => {
+  const actorId = assertUuid(usuarioId, 'Usuário');
+  const pagamentoId = assertUuid(dados.pagamento_venda_id, 'Pagamento');
+
+  return withAuditContext(actorId, async (client) => {
     const { rows } = await client.query(
       `
       INSERT INTO public.estorno_venda (pagamento_venda_id, valor, motivo, usuario_id)
       VALUES ($1, $2, $3, $4)
       RETURNING *
       `,
-      [dados.pagamento_venda_id, dados.valor, dados.motivo, usuarioId]
+      [pagamentoId, dados.valor, dados.motivo, actorId]
     );
     return rows[0];
   });
@@ -280,7 +326,11 @@ export async function listarCreditos() {
 }
 
 export async function salvarCreditoCliente(usuarioId, dados) {
-  return withAuditContext(usuarioId, async (client) => {
+  const actorId = assertUuid(usuarioId, 'Usuário');
+  const alunoId = assertUuid(dados.aluno_id, 'Aluno');
+  const responsavelId = dados.responsavel_id ? assertUuid(dados.responsavel_id, 'Responsável') : null;
+
+  return withAuditContext(actorId, async (client) => {
     const { rows } = await client.query(
       `
       INSERT INTO public.credito_cliente (aluno_id, responsavel_id, limite, bloqueado, motivo_bloqueio)
@@ -293,8 +343,8 @@ export async function salvarCreditoCliente(usuarioId, dados) {
       RETURNING *
       `,
       [
-        dados.aluno_id,
-        dados.responsavel_id ?? null,
+        alunoId,
+        responsavelId,
         dados.limite,
         Boolean(dados.bloqueado),
         dados.bloqueado ? dados.motivo_bloqueio : null,

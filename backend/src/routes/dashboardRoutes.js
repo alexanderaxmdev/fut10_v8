@@ -4,6 +4,16 @@ import { dashboardController } from '../controllers/dashboardController.js';
 
 const router = Router();
 
-router.get('/', autenticarToken, dashboardController);
+function exigirSessaoValida(req, res, next) {
+  if (!req.usuario?.id) {
+    return res.status(401).json({
+      error: 'Sessão inválida ou expirada.',
+      mensagem: 'Sessão inválida ou expirada.',
+    });
+  }
+  return next();
+}
+
+router.get('/', autenticarToken, exigirSessaoValida, dashboardController);
 
 export default router;

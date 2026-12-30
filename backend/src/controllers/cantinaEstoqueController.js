@@ -12,105 +12,168 @@ import {
   atualizarCredito,
 } from '../services/cantinaEstoqueService.js';
 
-export async function getProdutos(req, res, next) {
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function criarErroHttp(statusCode, mensagem) {
+  const err = new Error(mensagem);
+  err.statusCode = statusCode;
+  err.publicMessage = mensagem;
+  err.expose = true;
+  return err;
+}
+
+function obterUsuarioAutenticado(req) {
+  const id = String(req?.usuario?.id || req?.usuarioId || '').trim();
+  const perfil = String(req?.usuario?.perfil || '').trim();
+
+  if (!id || !UUID_REGEX.test(id)) {
+    throw criarErroHttp(401, 'Sessão inválida ou não autenticada.');
+  }
+
+  return {
+    id,
+    perfil,
+    usuario: req?.usuario?.usuario ? String(req.usuario.usuario).trim() : null,
+    permissoes: Array.isArray(req?.usuario?.permissoes) ? req.usuario.permissoes : [],
+  };
+}
+
+function validarUuidParam(valor, nomeCampo = 'id') {
+  const id = String(valor || '').trim();
+  if (!UUID_REGEX.test(id)) {
+    throw criarErroHttp(400, `Parâmetro ${nomeCampo} inválido (UUID esperado).`);
+  }
+  return id;
+}
+
+function validarBodyObjeto(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw criarErroHttp(400, 'Corpo da requisição inválido ou vazio.');
+  }
+  return body;
+}
+
+export async function getProdutos(_req, res, next) {
   try {
     const dados = await obterProdutos();
-    res.json(dados);
+    return res.json(dados);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 }
 
 export async function postProduto(req, res, next) {
   try {
-    const criado = await cadastrarProduto(req.usuarioId, req.body);
-    res.status(201).json(criado);
+    const usuario = obterUsuarioAutenticado(req);
+    const body = validarBodyObjeto(req.body);
+    const criado = await cadastrarProduto(usuario.id, body);
+    return res.status(201).json(criado);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 }
 
 export async function putProduto(req, res, next) {
   try {
-    const atualizado = await editarProduto(req.usuarioId, req.params.id, req.body);
+    const usuario = obterUsuarioAutenticado(req);
+    const id = validarUuidParam(req.params?.id, 'id');
+    const body = validarBodyObjeto(req.body);
+    const atualizado = await editarProduto(usuario.id, id, body);
     if (!atualizado) {
-      return res.status(404).json({ error: 'Produto não encontrado.', mensagem: 'Produto não encontrado.' });
+      return res.status(404).json({
+        error: 'Produto não encontrado.',
+        mensagem: 'Produto não encontrado.',
+      });
     }
-    res.json(atualizado);
+    return res.json(atualizado);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 }
 
-export async function getMovimentosEstoque(req, res, next) {
+export async function getMovimentosEstoque(_req, res, next) {
   try {
     const dados = await obterMovimentosEstoque();
-    res.json(dados);
+    return res.json(dados);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 }
 
 export async function postMovimentoEstoque(req, res, next) {
   try {
-    const criado = await criarMovimentoEstoque(req.usuarioId, req.body);
-    res.status(201).json(criado);
+    const usuario = obterUsuarioAutenticado(req);
+    const body = validarBodyObjeto(req.body);
+    const criado = await criarMovimentoEstoque(usuario.id, body);
+    return res.status(201).json(criado);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 }
 
-export async function getVendas(req, res, next) {
+export async function getVendas(_req, res, next) {
   try {
     const dados = await obterVendas();
-    res.json(dados);
+    return res.json(dados);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 }
 
 export async function postVenda(req, res, next) {
   try {
-    const usuario = req.usuario || req.user || {};
-    const venda = await realizarVenda(usuario, req.usuarioId, req.body);
-    res.status(201).json(venda);
+    const usuario = obterUsuarioAutenticado(req);
+    const body = validarBodyObjeto(req.body);
+    const venda = await realizarVenda(usuario, usuario.id, body);
+    return res.status(201).json(venda);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 }
 
-export async function getFiadosAtrasados(req, res, next) {
+export async function getFiadosAtrasados(_req, res, next) {
   try {
     const dados = await obterFiadosAtrasados();
-    res.json(dados);
+    return res.json(dados);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 }
 
 export async function postEstornoVenda(req, res, next) {
   try {
-    const estorno = await estornarVenda(req.usuarioId, req.body);
-    res.status(201).json(estorno);
+    const usuario = obterUsuarioAutenticado(req);
+    const body = validarBodyObjeto(req.body);
+    const estorno = await estornarVenda(usuario.id, body);
+    return res.status(201).json(estorno);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 }
 
-export async function getCreditos(req, res, next) {
+export async function getCreditos(_req, res, next) {
   try {
     const dados = await obterCreditos();
-    res.json(dados);
+    return res.json(dados);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 }
 
 export async function putCredito(req, res, next) {
   try {
-    const credito = await atualizarCredito(req.usuarioId, req.body);
-    res.json(credito);
+    const usuario = obterUsuarioAutenticado(req);
+    const body = validarBodyObjeto(req.body);
+    const credito = await atualizarCredito(usuario.id, body);
+    if (!credito) {
+      return res.status(404).json({
+        error: 'Crédito não encontrado.',
+        mensagem: 'Crédito não encontrado.',
+      });
+    }
+    return res.json(credito);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 }

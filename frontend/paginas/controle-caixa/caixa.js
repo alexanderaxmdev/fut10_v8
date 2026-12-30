@@ -1,10 +1,16 @@
 const API_BASE = '/api/caixa';
+const STORAGE_SESSAO = 'fut10_sessao';
+const ROTA_LOGIN = '../login/login.html';
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const el = {
   badgeStatus: document.getElementById('badge-status'),
   textoRef: document.getElementById('texto-ref'),
-  usuarioLogado: document.getElementById('usuario-logado'),
+  usuarioNome: document.getElementById('usuario-nome'),
+  usuarioPerfil: document.getElementById('usuario-perfil'),
   btnAtualizar: document.getElementById('btn-atualizar'),
+  btnSair: document.getElementById('btn-sair'),
   alerta: document.getElementById('alerta'),
   infoAbertura: document.getElementById('info-abertura'),
   infoFechamento: document.getElementById('info-fechamento'),
@@ -40,16 +46,34 @@ const el = {
 
 let caixaAtual = null;
 
+function lerSessao() {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_SESSAO);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 function obterToken() {
+  const sessao = lerSessao();
   return (
+    sessao?.token ||
+    sessionStorage.getItem('fut10_token') ||
     localStorage.getItem('fut10_token') ||
     localStorage.getItem('token') ||
-    sessionStorage.getItem('fut10_token') ||
     ''
   );
 }
 
 function obterUsuarioSalvo() {
+  const sessao = lerSessao();
+  if (sessao?.nome || sessao?.usuario || sessao?.perfil) {
+    return {
+      nome: sessao.nome || sessao.usuario || 'Usuário',
+      perfil: sessao.perfil || 'USER',
+    };
+  }
   const raw = localStorage.getItem('fut10_usuario') || localStorage.getItem('usuario');
   if (!raw) return null;
   try {
@@ -57,6 +81,29 @@ function obterUsuarioSalvo() {
   } catch {
     return null;
   }
+}
+
+function sairDoSistema() {
+  sessionStorage.removeItem(STORAGE_SESSAO);
+  sessionStorage.removeItem('fut10_token');
+  localStorage.removeItem('fut10_token');
+  localStorage.removeItem('token');
+  localStorage.removeItem('fut10_usuario');
+  localStorage.removeItem('usuario');
+  window.location.href = ROTA_LOGIN;
+}
+
+function hojeBrasilIso() {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const ano = partes.find((p) => p.type === 'year')?.value;
+  const mes = partes.find((p) => p.type === 'month')?.value;
+  const dia = partes.find((p) => p.type === 'day')?.value;
+  return `${ano}-${mes}-${dia}`;
 }
 
 function formatarMoeda(valor) {
@@ -81,11 +128,11 @@ function formatarDataHora(iso) {
 
 function mostrarAlerta(mensagem, tipo = 'erro') {
   el.alerta.textContent = mensagem;
-  el.alerta.className = `alerta ${tipo === 'ok' ? 'ok' : ''}`;
+  el.alerta.className = tipo === 'ok' ? 'feedback-banner is-ok' : 'feedback-banner';
 }
 
 function limparAlerta() {
-  el.alerta.className = 'alerta oculto';
+  el.alerta.className = 'feedback-banner is-hidden';
   el.alerta.textContent = '';
 }
 
@@ -97,7 +144,11 @@ async function apiFetch(caminho, opcoes = {}) {
     ...(opcoes.headers || {}),
   };
 
-  const resp = await fetch(`${API_BASE}${caminho}`, { ...opcoes, headers });
+  const resp = await fetch(`${API_BASE}${caminho}`, {
+    credentials: 'same-origin',
+    ...opcoes,
+    headers,
+  });
   const data = await resp.json().catch(() => ({}));
 
   if (resp.status === 401) {
@@ -112,21 +163,28 @@ async function apiFetch(caminho, opcoes = {}) {
   return data;
 }
 
+function criarBadge(status) {
+  const s = String(status || 'SEM_CAIXA').toUpperCase();
+  const span = document.createElement('span');
+  span.className = 'badge';
+  if (s === 'ABERTO') span.classList.add('badge-aberto');
+  else if (s === 'REABERTO') span.classList.add('badge-reaberto');
+  else if (s === 'FECHADO') span.classList.add('badge-fechado');
+  else span.classList.add('badge-neutro');
+  span.textContent = s;
+  return span;
+}
+
 function aplicarBadgeStatus(status) {
-  const s = status || 'SEM_CAIXA';
-  el.badgeStatus.textContent = s;
-  el.badgeStatus.className = 'badge';
-  if (s === 'ABERTO') el.badgeStatus.classList.add('badge-aberto');
-  else if (s === 'REABERTO') el.badgeStatus.classList.add('badge-reaberto');
-  else if (s === 'FECHADO') el.badgeStatus.classList.add('badge-fechado');
-  else el.badgeStatus.classList.add('badge-neutro');
+  const badge = criarBadge(status);
+  el.badgeStatus.className = badge.className;
+  el.badgeStatus.textContent = badge.textContent;
 }
 
 function renderizarResumoLista(target, caixa) {
-  if (!caixa) {
-    target.innerHTML = '';
-    return;
-  }
+  target.replaceChildren();
+  if (!caixa) return;
+
   const resumo = caixa.resumo || {};
   const itens = [
     ['Data de Referência', formatarData(caixa.data_referencia)],
@@ -137,13 +195,32 @@ function renderizarResumoLista(target, caixa) {
     ['Estornos', formatarMoeda(resumo.total_estornos ?? 0)],
     ['Saldo Esperado', formatarMoeda(caixa.saldo_esperado)],
     ['Saldo Final', formatarMoeda(caixa.saldo_final)],
-    ['Diferença', caixa.diferenca !== null && caixa.diferenca !== undefined ? formatarMoeda(caixa.diferenca) : '—'],
+    [
+      'Diferença',
+      caixa.diferenca !== null && caixa.diferenca !== undefined
+        ? formatarMoeda(caixa.diferenca)
+        : '—',
+    ],
     ['Abertura', `${caixa.usuario_abertura_nome || '—'} (${formatarDataHora(caixa.aberto_em)})`],
-    ['Fechamento', caixa.fechado_em ? `${caixa.usuario_fechamento_nome || '—'} (${formatarDataHora(caixa.fechado_em)})` : '—'],
+    [
+      'Fechamento',
+      caixa.fechado_em
+        ? `${caixa.usuario_fechamento_nome || '—'} (${formatarDataHora(caixa.fechado_em)})`
+        : '—',
+    ],
   ];
-  target.innerHTML = itens
-    .map(([rotulo, valor]) => `<div><dt>${rotulo}</dt><dd>${valor}</dd></div>`)
-    .join('');
+
+  const fragment = document.createDocumentFragment();
+  for (const [rotulo, valor] of itens) {
+    const div = document.createElement('div');
+    const dt = document.createElement('dt');
+    const dd = document.createElement('dd');
+    dt.textContent = rotulo;
+    dd.textContent = String(valor ?? '—');
+    div.append(dt, dd);
+    fragment.appendChild(div);
+  }
+  target.appendChild(fragment);
 }
 
 function renderizarCaixaAtual(caixa) {
@@ -160,8 +237,8 @@ function renderizarCaixaAtual(caixa) {
     el.kpiEstornos.textContent = 'R$ 0,00';
     el.kpiEsperado.textContent = 'R$ 0,00';
     el.kpiFinal.textContent = '—';
-    el.resumoVazio.classList.remove('oculto');
-    el.resumoLista.classList.add('oculto');
+    el.resumoVazio.classList.remove('is-hidden');
+    el.resumoLista.classList.add('is-hidden');
     el.btnAbrirModal.disabled = false;
     el.btnFecharModal.disabled = true;
     el.btnReabrirModal.disabled = true;
@@ -183,8 +260,8 @@ function renderizarCaixaAtual(caixa) {
   el.kpiEsperado.textContent = formatarMoeda(caixa.saldo_esperado);
   el.kpiFinal.textContent = formatarMoeda(caixa.saldo_final);
 
-  el.resumoVazio.classList.add('oculto');
-  el.resumoLista.classList.remove('oculto');
+  el.resumoVazio.classList.add('is-hidden');
+  el.resumoLista.classList.remove('is-hidden');
   renderizarResumoLista(el.resumoLista, caixa);
 
   const podeFechar = caixa.status === 'ABERTO' || caixa.status === 'REABERTO';
@@ -194,6 +271,16 @@ function renderizarCaixaAtual(caixa) {
   el.btnReabrirModal.disabled = !podeReabrir;
 }
 
+function criarLinhaVazia(colspan, texto) {
+  const tr = document.createElement('tr');
+  const td = document.createElement('td');
+  td.colSpan = colspan;
+  td.className = 'meta';
+  td.textContent = texto;
+  tr.appendChild(td);
+  return tr;
+}
+
 async function carregarAtual() {
   const caixa = await apiFetch('/atual');
   renderizarCaixaAtual(caixa);
@@ -201,44 +288,75 @@ async function carregarAtual() {
 
 async function carregarHistorico() {
   const linhas = await apiFetch('/historico');
+  el.tbodyHistorico.replaceChildren();
+
   if (!Array.isArray(linhas) || linhas.length === 0) {
-    el.tbodyHistorico.innerHTML = '<tr><td colspan="6" class="meta">Nenhum caixa registrado.</td></tr>';
+    el.tbodyHistorico.appendChild(criarLinhaVazia(6, 'Nenhum caixa registrado.'));
     return;
   }
-  el.tbodyHistorico.innerHTML = linhas
-    .map(
-      (c) => `
-      <tr>
-        <td>${formatarData(c.data_referencia)}</td>
-        <td><span class="badge badge-${String(c.status || '').toLowerCase()}">${c.status}</span></td>
-        <td>${formatarMoeda(c.saldo_inicial)}</td>
-        <td>${formatarMoeda(c.saldo_final)}</td>
-        <td>${c.usuario_abertura_nome || '—'} / ${c.usuario_fechamento_nome || '—'}</td>
-        <td><button type="button" class="btn btn-secundario" data-ver-caixa="${c.id}">Ver</button></td>
-      </tr>
-    `
-    )
-    .join('');
+
+  const fragment = document.createDocumentFragment();
+  for (const c of linhas) {
+    const tr = document.createElement('tr');
+
+    const tdData = document.createElement('td');
+    tdData.textContent = formatarData(c.data_referencia);
+
+    const tdStatus = document.createElement('td');
+    tdStatus.appendChild(criarBadge(c.status));
+
+    const tdInicial = document.createElement('td');
+    tdInicial.textContent = formatarMoeda(c.saldo_inicial);
+
+    const tdFinal = document.createElement('td');
+    tdFinal.textContent = formatarMoeda(c.saldo_final);
+
+    const tdOps = document.createElement('td');
+    tdOps.textContent = `${c.usuario_abertura_nome || '—'} / ${c.usuario_fechamento_nome || '—'}`;
+
+    const tdAcao = document.createElement('td');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-secondary';
+    btn.dataset.verCaixa = String(c.id || '');
+    btn.textContent = 'Ver';
+    tdAcao.appendChild(btn);
+
+    tr.append(tdData, tdStatus, tdInicial, tdFinal, tdOps, tdAcao);
+    fragment.appendChild(tr);
+  }
+  el.tbodyHistorico.appendChild(fragment);
 }
 
 async function carregarReaberturas() {
   const linhas = await apiFetch('/reaberturas');
+  el.tbodyReaberturas.replaceChildren();
+
   if (!Array.isArray(linhas) || linhas.length === 0) {
-    el.tbodyReaberturas.innerHTML = '<tr><td colspan="4" class="meta">Nenhuma reabertura registrada.</td></tr>';
+    el.tbodyReaberturas.appendChild(criarLinhaVazia(4, 'Nenhuma reabertura registrada.'));
     return;
   }
-  el.tbodyReaberturas.innerHTML = linhas
-    .map(
-      (r) => `
-      <tr>
-        <td>${formatarDataHora(r.created_at)}</td>
-        <td>${formatarData(r.data_referencia)}</td>
-        <td>${r.usuario_nome || '—'}</td>
-        <td>${r.motivo}</td>
-      </tr>
-    `
-    )
-    .join('');
+
+  const fragment = document.createDocumentFragment();
+  for (const r of linhas) {
+    const tr = document.createElement('tr');
+
+    const tdData = document.createElement('td');
+    tdData.textContent = formatarDataHora(r.created_at);
+
+    const tdRef = document.createElement('td');
+    tdRef.textContent = formatarData(r.data_referencia);
+
+    const tdUsuario = document.createElement('td');
+    tdUsuario.textContent = r.usuario_nome || '—';
+
+    const tdMotivo = document.createElement('td');
+    tdMotivo.textContent = r.motivo || '—';
+
+    tr.append(tdData, tdRef, tdUsuario, tdMotivo);
+    fragment.appendChild(tr);
+  }
+  el.tbodyReaberturas.appendChild(fragment);
 }
 
 async function atualizarTudo() {
@@ -260,14 +378,18 @@ function atualizarDiferencaFechamento() {
   el.fecharDiferenca.textContent = formatarMoeda(Number((finalInformado - esperado).toFixed(2)));
 }
 
-/* Abas */
-document.querySelectorAll('.aba').forEach((botao) => {
+/* Abas / Subnavegação */
+document.querySelectorAll('.subnav-btn').forEach((botao) => {
   botao.addEventListener('click', () => {
     const alvo = botao.dataset.aba;
-    document.querySelectorAll('.aba').forEach((b) => b.classList.toggle('ativa', b === botao));
-    document.getElementById('painel-atual').classList.toggle('oculto', alvo !== 'atual');
-    document.getElementById('painel-historico').classList.toggle('oculto', alvo !== 'historico');
-    document.getElementById('painel-reaberturas').classList.toggle('oculto', alvo !== 'reaberturas');
+    document.querySelectorAll('.subnav-btn').forEach((b) => {
+      const ativa = b === botao;
+      b.classList.toggle('is-active', ativa);
+      b.setAttribute('aria-selected', String(ativa));
+    });
+    document.getElementById('painel-atual').classList.toggle('is-hidden', alvo !== 'atual');
+    document.getElementById('painel-historico').classList.toggle('is-hidden', alvo !== 'historico');
+    document.getElementById('painel-reaberturas').classList.toggle('is-hidden', alvo !== 'reaberturas');
   });
 });
 
@@ -281,7 +403,7 @@ document.querySelectorAll('[data-fechar]').forEach((btn) => {
 
 /* Abrir Caixa */
 el.btnAbrirModal.addEventListener('click', () => {
-  el.abrirData.value = new Date().toISOString().slice(0, 10);
+  el.abrirData.value = hojeBrasilIso();
   el.abrirSaldo.value = '0.00';
   el.modalAbrir.showModal();
 });
@@ -366,9 +488,14 @@ el.formReabrir.addEventListener('submit', async (e) => {
 el.tbodyHistorico.addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-ver-caixa]');
   if (!btn) return;
+  const id = String(btn.dataset.verCaixa || '').trim();
+  if (!UUID_REGEX.test(id)) {
+    mostrarAlerta('ID de caixa inválido.');
+    return;
+  }
   limparAlerta();
   try {
-    const detalhe = await apiFetch(`/${btn.dataset.verCaixa}`);
+    const detalhe = await apiFetch(`/${id}`);
     renderizarResumoLista(el.detalheConteudo, detalhe);
     el.modalDetalhe.showModal();
   } catch (err) {
@@ -377,10 +504,12 @@ el.tbodyHistorico.addEventListener('click', async (e) => {
 });
 
 el.btnAtualizar.addEventListener('click', atualizarTudo);
+el.btnSair.addEventListener('click', sairDoSistema);
 
 const usuario = obterUsuarioSalvo();
 if (usuario?.nome) {
-  el.usuarioLogado.textContent = `${usuario.nome} (${usuario.perfil || ''})`;
+  el.usuarioNome.textContent = usuario.nome;
+  el.usuarioPerfil.textContent = usuario.perfil || 'USER';
 }
 
 atualizarTudo();

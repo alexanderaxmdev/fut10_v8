@@ -1,10 +1,25 @@
 import { pool, withAuditContext } from '../config/db.js';
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function assertUuid(valor, nome = 'id') {
+  const s = String(valor || '').trim();
+  if (!UUID_REGEX.test(s)) {
+    const err = new Error(`${nome} inválido.`);
+    err.statusCode = 400;
+    err.publicMessage = `${nome} inválido.`;
+    err.expose = true;
+    throw err;
+  }
+  return s;
+}
+
 export async function verificarPermissaoUsuario(usuarioId, codigoPermissao) {
-  if (!usuarioId) return false;
+  if (!usuarioId || !UUID_REGEX.test(String(usuarioId).trim())) return false;
   const { rows } = await pool.query(
     `SELECT public.usuario_tem_permissao($1::uuid, $2::text) AS permitida`,
-    [usuarioId, codigoPermissao]
+    [String(usuarioId).trim(), String(codigoPermissao || '').trim()]
   );
   return Boolean(rows[0]?.permitida);
 }
@@ -27,8 +42,9 @@ export async function listarUsuarios() {
   return rows;
 }
 
-export async function buscarUsuarioPorId(id) {
-  const { rows } = await pool.query(
+async function buscarUsuarioPorIdComExecutor(executor, id) {
+  const userId = assertUuid(id, 'id');
+  const { rows } = await executor.query(
     `
     SELECT
       u.id,
@@ -37,25 +53,31 @@ export async function buscarUsuarioPorId(id) {
       u.ativo,
       u.created_at,
       u.updated_at,
-      l.usuario AS login_usuario
+      l.usuario AS login_usuario,
+      l.updated_at AS senha_atualizada_em
     FROM public.usuario u
     LEFT JOIN public.login l ON l.usuario_id = u.id
     WHERE u.id = $1::uuid
     `,
-    [id]
+    [userId]
   );
   return rows[0] || null;
 }
 
+export async function buscarUsuarioPorId(id) {
+  return buscarUsuarioPorIdComExecutor(pool, id);
+}
+
 export async function criarUsuarioComLogin(usuarioAdminId, dados) {
-  return withAuditContext(usuarioAdminId, async (client) => {
+  const atorId = assertUuid(usuarioAdminId, 'usuarioAdminId');
+  return withAuditContext(atorId, async (client) => {
     const { rows: usrRows } = await client.query(
       `
       INSERT INTO public.usuario (nome, perfil, ativo)
       VALUES ($1, $2::public.usuario_perfil, $3)
       RETURNING id, nome, perfil, ativo, created_at, updated_at
       `,
-      [dados.nome, dados.perfil, dados.ativo]
+      [dados.nome, dados.perfil, Boolean(dados.ativo)]
     );
     const usuario = usrRows[0];
 
@@ -63,7 +85,7 @@ export async function criarUsuarioComLogin(usuarioAdminId, dados) {
       `
       INSERT INTO public.login (usuario_id, usuario, senha_hash)
       VALUES ($1::uuid, $2, $3)
-      RETURNING usuario AS login_usuario
+      RETURNING usuario AS login_usuario, updated_at AS senha_atualizada_em
       `,
       [usuario.id, dados.usuario, dados.senha_hash]
     );
@@ -71,12 +93,16 @@ export async function criarUsuarioComLogin(usuarioAdminId, dados) {
     return {
       ...usuario,
       login_usuario: loginRows[0].login_usuario,
+      senha_atualizada_em: loginRows[0].senha_atualizada_em,
     };
   });
 }
 
 export async function atualizarUsuario(usuarioAdminId, id, dados) {
-  return withAuditContext(usuarioAdminId, async (client) => {
+  const atorId = assertUuid(usuarioAdminId, 'usuarioAdminId');
+  const userId = assertUuid(id, 'id');
+
+  return withAuditContext(atorId, async (client) => {
     const { rows } = await client.query(
       `
       UPDATE public.usuario
@@ -84,12 +110,11 @@ export async function atualizarUsuario(usuarioAdminId, id, dados) {
              perfil = COALESCE($3::public.usuario_perfil, perfil),
              ativo = COALESCE($4, ativo)
        WHERE id = $1::uuid
-       RETURNING id, nome, perfil, ativo, created_at, updated_at
+       RETURNING id
       `,
-      [id, dados.nome ?? null, dados.perfil ?? null, dados.ativo ?? null]
+      [userId, dados.nome ?? null, dados.perfil ?? null, dados.ativo ?? null]
     );
-    const usuario = rows[0] || null;
-    if (!usuario) return null;
+    if (!rows[0]) return null;
 
     if (dados.usuario && dados.senha_hash) {
       await client.query(
@@ -100,24 +125,24 @@ export async function atualizarUsuario(usuarioAdminId, id, dados) {
            SET usuario = EXCLUDED.usuario,
                senha_hash = EXCLUDED.senha_hash
         `,
-        [id, dados.usuario, dados.senha_hash]
+        [userId, dados.usuario, dados.senha_hash]
       );
     } else {
       if (dados.usuario) {
         await client.query(
           `UPDATE public.login SET usuario = $2 WHERE usuario_id = $1::uuid`,
-          [id, dados.usuario]
+          [userId, dados.usuario]
         );
       }
       if (dados.senha_hash) {
         await client.query(
           `UPDATE public.login SET senha_hash = $2 WHERE usuario_id = $1::uuid`,
-          [id, dados.senha_hash]
+          [userId, dados.senha_hash]
         );
       }
     }
 
-    return buscarUsuarioPorId(id);
+    return buscarUsuarioPorIdComExecutor(client, userId);
   });
 }
 
@@ -151,56 +176,67 @@ export async function listarPermissoesMatriz() {
 }
 
 export async function salvarPerfilPermissoes(usuarioAdminId, perfil, permissaoIds) {
-  return withAuditContext(usuarioAdminId, async (client) => {
+  const atorId = assertUuid(usuarioAdminId, 'usuarioAdminId');
+  const ids = (permissaoIds || []).map((x) => assertUuid(x, 'permissao_id'));
+
+  return withAuditContext(atorId, async (client) => {
     await client.query(
       `DELETE FROM public.perfil_permissao WHERE perfil = $1::public.usuario_perfil`,
       [perfil]
     );
-    for (const permId of permissaoIds) {
+    if (ids.length > 0) {
       await client.query(
         `
         INSERT INTO public.perfil_permissao (perfil, permissao_id)
-        VALUES ($1::public.usuario_perfil, $2::uuid)
+        SELECT $1::public.usuario_perfil, unnest($2::uuid[])
         ON CONFLICT DO NOTHING
         `,
-        [perfil, permId]
+        [perfil, ids]
       );
     }
-    return { perfil, total: permissaoIds.length };
+    return { perfil, total: ids.length };
   });
 }
 
 export async function salvarUsuarioPermissoes(usuarioAdminId, usuarioId, permissaoIds) {
-  return withAuditContext(usuarioAdminId, async (client) => {
+  const atorId = assertUuid(usuarioAdminId, 'usuarioAdminId');
+  const userId = assertUuid(usuarioId, 'usuario_id');
+  const ids = (permissaoIds || []).map((x) => assertUuid(x, 'permissao_id'));
+
+  return withAuditContext(atorId, async (client) => {
     await client.query(
       `DELETE FROM public.usuario_permissao WHERE usuario_id = $1::uuid`,
-      [usuarioId]
+      [userId]
     );
-    for (const permId of permissaoIds) {
+    if (ids.length > 0) {
       await client.query(
         `
         INSERT INTO public.usuario_permissao (usuario_id, permissao_id)
-        VALUES ($1::uuid, $2::uuid)
+        SELECT $1::uuid, unnest($2::uuid[])
         ON CONFLICT DO NOTHING
         `,
-        [usuarioId, permId]
+        [userId, ids]
       );
     }
-    return { usuario_id: usuarioId, total: permissaoIds.length };
+    return { usuario_id: userId, total: ids.length };
   });
 }
 
 export async function salvarPermissaoCustomUsuario(usuarioAdminId, usuarioId, permissaoId, permitido) {
-  return withAuditContext(usuarioAdminId, async (client) => {
+  const atorId = assertUuid(usuarioAdminId, 'usuarioAdminId');
+  const userId = assertUuid(usuarioId, 'usuario_id');
+  const permId = assertUuid(permissaoId, 'permissao_id');
+
+  return withAuditContext(atorId, async (client) => {
     if (permitido === null || permitido === undefined) {
       await client.query(
         `
         DELETE FROM public.usuario_permissao_custom
          WHERE usuario_id = $1::uuid AND permissao_id = $2::uuid
         `,
-        [usuarioId, permissaoId]
+        [userId, permId]
       );
-      return { usuario_id: usuarioId, permissao_id: permissaoId, removido: true };
+      return { usuario_id: userId, permissao_id: permId, removido: true };
     }
 
     const { rows } = await client.query(
@@ -211,20 +247,29 @@ export async function salvarPermissaoCustomUsuario(usuarioAdminId, usuarioId, pe
          SET permitido = EXCLUDED.permitido
       RETURNING *
       `,
-      [usuarioId, permissaoId, Boolean(permitido)]
+      [userId, permId, Boolean(permitido)]
     );
     return rows[0];
   });
 }
 
 export async function aplicarPresetOperador(usuarioAdminId, usuarioId, preset) {
-  return withAuditContext(usuarioAdminId, async (client) => {
-    const fn =
-      preset === 'ALESSANDRA'
-        ? 'public.configurar_permissoes_alessandra($1::uuid)'
-        : 'public.configurar_permissoes_vinicius($1::uuid)';
-    await client.query(`SELECT ${fn}`, [usuarioId]);
-    return { ok: true, usuario_id: usuarioId, preset };
+  const atorId = assertUuid(usuarioAdminId, 'usuarioAdminId');
+  const userId = assertUuid(usuarioId, 'usuario_id');
+
+  return withAuditContext(atorId, async (client) => {
+    if (preset === 'ALESSANDRA') {
+      await client.query(`SELECT public.configurar_permissoes_alessandra($1::uuid)`, [userId]);
+    } else if (preset === 'VINICIUS') {
+      await client.query(`SELECT public.configurar_permissoes_vinicius($1::uuid)`, [userId]);
+    } else {
+      const err = new Error('Preset de operador inválido.');
+      err.statusCode = 400;
+      err.publicMessage = 'Preset de operador inválido.';
+      err.expose = true;
+      throw err;
+    }
+    return { ok: true, usuario_id: userId, preset };
   });
 }
 
@@ -233,14 +278,15 @@ export async function listarHistoricoLogin(filtros = {}) {
   const where = [];
 
   if (filtros.usuarioId) {
-    params.push(filtros.usuarioId);
+    params.push(assertUuid(filtros.usuarioId, 'usuario_id'));
     where.push(`hl.usuario_id = $${params.length}::uuid`);
   }
   if (typeof filtros.sucesso === 'boolean') {
     params.push(filtros.sucesso);
     where.push(`hl.sucesso = $${params.length}`);
   }
-  params.push(filtros.limite || 200);
+  const limite = Math.min(Math.max(Number.parseInt(filtros.limite, 10) || 200, 1), 1000);
+  params.push(limite);
 
   const { rows } = await pool.query(
     `
@@ -282,7 +328,8 @@ export async function listarConfiguracoes() {
 }
 
 export async function salvarConfiguracao(usuarioAdminId, dados) {
-  return withAuditContext(usuarioAdminId, async (client) => {
+  const atorId = assertUuid(usuarioAdminId, 'usuarioAdminId');
+  return withAuditContext(atorId, async (client) => {
     const { rows } = await client.query(
       `
       INSERT INTO public.configuracao (chave, valor, descricao, atualizado_por)
@@ -293,7 +340,7 @@ export async function salvarConfiguracao(usuarioAdminId, dados) {
              atualizado_por = EXCLUDED.atualizado_por
       RETURNING *
       `,
-      [dados.chave, String(dados.valor), dados.descricao ?? null, usuarioAdminId]
+      [dados.chave, String(dados.valor), dados.descricao ?? null, atorId]
     );
     return rows[0];
   });
@@ -319,7 +366,8 @@ export async function listarDashboardComponentes() {
 }
 
 export async function salvarDashboardComponente(usuarioAdminId, dados) {
-  return withAuditContext(usuarioAdminId, async (client) => {
+  const atorId = assertUuid(usuarioAdminId, 'usuarioAdminId');
+  return withAuditContext(atorId, async (client) => {
     if (dados.id) {
       const { rows } = await client.query(
         `
@@ -342,7 +390,7 @@ export async function salvarDashboardComponente(usuarioAdminId, dados) {
           dados.titulo,
           dados.tipo_widget,
           dados.ordem,
-          dados.ativo,
+          Boolean(dados.ativo),
           JSON.stringify(dados.configuracoes_json || {}),
         ]
       );
@@ -363,7 +411,7 @@ export async function salvarDashboardComponente(usuarioAdminId, dados) {
         dados.titulo,
         dados.tipo_widget,
         dados.ordem,
-        dados.ativo,
+        Boolean(dados.ativo),
         JSON.stringify(dados.configuracoes_json || {}),
       ]
     );
@@ -384,10 +432,11 @@ export async function listarAuditLog(filtros = {}) {
     where.push(`al.acao = $${params.length}::public.tipo_auditoria`);
   }
   if (filtros.registroId) {
-    params.push(filtros.registroId);
+    params.push(assertUuid(filtros.registroId, 'registro_id'));
     where.push(`al.registro_id = $${params.length}::uuid`);
   }
-  params.push(filtros.limite || 200);
+  const limite = Math.min(Math.max(Number.parseInt(filtros.limite, 10) || 200, 1), 1000);
+  params.push(limite);
 
   const { rows } = await pool.query(
     `

@@ -1,11 +1,29 @@
+/* =====================================================================
+   FUT10 • CANTINA E ESTOQUE (ES MODULE — API / BACKEND / POSTGRESQL)
+   ===================================================================== */
+
 const API_BASE = '/api/cantina';
-const ALUNOS_API = '/api/alunos-familias';
+const ALUNOS_BOOTSTRAP_API = '/api/alunos-familias/bootstrap';
 const STORAGE_SESSAO = 'fut10_sessao';
 const ROTA_LOGIN = '../login/login.html';
+
+const SUBPAGE_TITLES = {
+  vendas: 'Nova Venda',
+  produtos: 'Produtos',
+  estoque: 'Estoque',
+  fiado: 'Vendas & Fiado',
+  credito: 'Crédito'
+};
 
 let produtosCache = [];
 let alunosCache = [];
 let carrinho = [];
+let feedbackTimer = null;
+
+const feedbackBanner = document.getElementById('feedbackBanner');
+const subpageTitleEl = document.getElementById('subpageTitle');
+const subnavButtons = Array.from(document.querySelectorAll('.subnav-btn'));
+const subpageSections = Array.from(document.querySelectorAll('.subpage'));
 
 function getSessao() {
   try {
@@ -16,29 +34,27 @@ function getSessao() {
 }
 
 function getToken() {
-  const sessao = getSessao();
-  return sessao?.token || null;
+  return window.__FUT10_TOKEN__ || getSessao()?.token || sessionStorage.getItem('fut10_token') || null;
 }
 
 function limparElemento(el) {
   if (el) el.replaceChildren();
 }
 
-function toast(msg) {
-  const el = document.getElementById('toast');
-  if (!el) return;
-  el.textContent = msg;
-  el.style.display = 'block';
-  clearTimeout(window.__toastTimer);
-  window.__toastTimer = setTimeout(() => {
-    el.style.display = 'none';
-  }, 3600);
+function showFeedback(msg, type = 'success') {
+  if (!feedbackBanner) return;
+  feedbackBanner.textContent = msg;
+  feedbackBanner.className = `feedback-banner is-${type}`;
+  clearTimeout(feedbackTimer);
+  feedbackTimer = setTimeout(() => {
+    feedbackBanner.className = 'feedback-banner is-hidden';
+  }, 5000);
 }
 
 function moeda(valor) {
   return Number(valor || 0).toLocaleString('pt-BR', {
     style: 'currency',
-    currency: 'BRL',
+    currency: 'BRL'
   });
 }
 
@@ -48,7 +64,7 @@ function redirecionarLogin(msg) {
   } catch {
     // Ignora restrição de storage
   }
-  if (msg) toast(msg);
+  if (msg) showFeedback(msg, 'error');
   setTimeout(() => {
     window.location.replace(ROTA_LOGIN);
   }, 900);
@@ -58,7 +74,6 @@ async function apiFetch(url, options = {}) {
   const sessao = getSessao();
   const token = getToken();
 
-  // Só bloqueia na entrada se não houver sessão nenhuma nem token
   if (!sessao && !token) {
     redirecionarLogin('Sessão não encontrada. Faça login novamente.');
     throw new Error('Sem sessão');
@@ -67,13 +82,13 @@ async function apiFetch(url, options = {}) {
   const headers = {
     'Content-Type': 'application/json',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...(options.headers || {}),
+    ...(options.headers || {})
   };
 
   const resp = await fetch(url, {
     ...options,
     credentials: 'same-origin',
-    headers,
+    headers
   });
 
   if (resp.status === 401) {
@@ -84,7 +99,6 @@ async function apiFetch(url, options = {}) {
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok) {
     const msg = data.erro || data.error || data.message || `Erro ${resp.status}`;
-    toast(msg);
     throw new Error(msg);
   }
   return data;
@@ -106,31 +120,38 @@ function criarBadge(texto, tipo) {
   return td;
 }
 
-/* Troca de abas */
+function openSubpage(alvo) {
+  if (!SUBPAGE_TITLES[alvo]) return;
+  if (subpageTitleEl) subpageTitleEl.textContent = SUBPAGE_TITLES[alvo];
+
+  subnavButtons.forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.subpage === alvo);
+  });
+  subpageSections.forEach((sec) => {
+    sec.classList.toggle('is-active', sec.id === `subpage-${alvo}`);
+  });
+
+  if (feedbackBanner) feedbackBanner.className = 'feedback-banner is-hidden';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function configurarAbas() {
-  const botoes = document.querySelectorAll('.tab-btn');
-  const paineis = document.querySelectorAll('.panel');
-  botoes.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const alvo = btn.dataset.tab;
-      botoes.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
-      paineis.forEach((p) => p.classList.toggle('active', p.id === `panel-${alvo}`));
-    });
+  subnavButtons.forEach((btn) => {
+    btn.addEventListener('click', () => openSubpage(btn.dataset.subpage));
   });
 }
 
-/* Regras dinâmicas do formulário de venda */
 function configurarCamposVenda() {
   const forma = document.getElementById('venda-forma');
   const wrapParcelas = document.getElementById('wrap-parcelas');
   const wrapMotivo = document.getElementById('wrap-motivo-fiado');
   const wrapExceder = document.getElementById('wrap-exceder-limite');
 
-  forma.addEventListener('change', () => {
+  forma?.addEventListener('change', () => {
     const v = forma.value;
-    wrapParcelas.hidden = v !== 'CREDITO';
-    wrapMotivo.hidden = v !== 'FIADO';
-    wrapExceder.hidden = v !== 'FIADO';
+    if (wrapParcelas) wrapParcelas.hidden = v !== 'CREDITO';
+    if (wrapMotivo) wrapMotivo.hidden = v !== 'FIADO';
+    if (wrapExceder) wrapExceder.hidden = v !== 'FIADO';
   });
 }
 
@@ -151,6 +172,7 @@ function preencherSelects() {
   const selCredAluno = document.getElementById('cred-aluno');
 
   [selItemProd, selMovProd].forEach((sel) => {
+    if (!sel) return;
     limparElemento(sel);
     produtosCache.forEach((p) => {
       const opt = document.createElement('option');
@@ -160,24 +182,30 @@ function preencherSelects() {
     });
   });
 
-  limparElemento(selVendaAluno);
-  const avulsa = document.createElement('option');
-  avulsa.value = '';
-  avulsa.textContent = 'Venda avulsa (sem aluno)';
-  selVendaAluno.appendChild(avulsa);
+  if (selVendaAluno) {
+    limparElemento(selVendaAluno);
+    const avulsa = document.createElement('option');
+    avulsa.value = '';
+    avulsa.textContent = 'Venda avulsa (sem aluno)';
+    selVendaAluno.appendChild(avulsa);
+  }
 
-  limparElemento(selCredAluno);
+  if (selCredAluno) limparElemento(selCredAluno);
+
   alunosCache.forEach((a) => {
     const nome = a.nome_completo || a.nome || 'Aluno';
-    const opt1 = document.createElement('option');
-    opt1.value = a.id;
-    opt1.textContent = nome;
-    selVendaAluno.appendChild(opt1);
-
-    const opt2 = document.createElement('option');
-    opt2.value = a.id;
-    opt2.textContent = nome;
-    selCredAluno.appendChild(opt2);
+    if (selVendaAluno) {
+      const opt1 = document.createElement('option');
+      opt1.value = a.id;
+      opt1.textContent = nome;
+      selVendaAluno.appendChild(opt1);
+    }
+    if (selCredAluno) {
+      const opt2 = document.createElement('option');
+      opt2.value = a.id;
+      opt2.textContent = nome;
+      selCredAluno.appendChild(opt2);
+    }
   });
 }
 
@@ -199,7 +227,7 @@ function renderCarrinho() {
     const tdAcao = document.createElement('td');
     const btnRem = document.createElement('button');
     btnRem.type = 'button';
-    btnRem.className = 'btn btn-ghost';
+    btnRem.className = 'btn btn-secondary btn-sm';
     btnRem.textContent = 'Remover';
     btnRem.addEventListener('click', () => {
       carrinho.splice(idx, 1);
@@ -208,10 +236,11 @@ function renderCarrinho() {
     tdAcao.appendChild(btnRem);
     tr.appendChild(tdAcao);
 
-    tbody.appendChild(tr);
+    tbody?.appendChild(tr);
   });
 
-  document.getElementById('venda-total-display').textContent = moeda(total);
+  const totalEl = document.getElementById('venda-total-display');
+  if (totalEl) totalEl.textContent = moeda(total);
 }
 
 function renderProdutos() {
@@ -231,7 +260,7 @@ function renderProdutos() {
     const tdAcao = document.createElement('td');
     const btnEdit = document.createElement('button');
     btnEdit.type = 'button';
-    btnEdit.className = 'btn btn-ghost';
+    btnEdit.className = 'btn btn-secondary btn-sm';
     btnEdit.textContent = 'Editar';
     btnEdit.addEventListener('click', () => {
       document.getElementById('prod-id').value = p.id;
@@ -239,11 +268,12 @@ function renderProdutos() {
       document.getElementById('prod-tipo').value = p.tipo || 'LANCHE';
       document.getElementById('prod-preco').value = p.preco_atual;
       document.getElementById('prod-estoque-min').value = p.estoque_minimo;
-      toast(`Editando: ${p.nome}`);
+      openSubpage('produtos');
+      showFeedback(`Editando: ${p.nome}`);
     });
     tdAcao.appendChild(btnEdit);
     tr.appendChild(tdAcao);
-    tbody.appendChild(tr);
+    tbody?.appendChild(tr);
   });
 }
 
@@ -262,7 +292,7 @@ async function carregarTudo() {
   try {
     const [produtosResp, alunosResp] = await Promise.all([
       apiFetch(`${API_BASE}/produtos`).catch(() => []),
-      apiFetch(ALUNOS_API).catch(() => []),
+      apiFetch(ALUNOS_BOOTSTRAP_API).catch(() => [])
     ]);
     produtosCache = normalizarLista(produtosResp, ['produtos', 'data', 'items']);
     alunosCache = normalizarLista(alunosResp, ['alunos', 'data', 'items']);
@@ -273,21 +303,18 @@ async function carregarTudo() {
       apiFetch(`${API_BASE}/estoque/movimentos`).catch(() => []),
       apiFetch(`${API_BASE}/vendas`).catch(() => []),
       apiFetch(`${API_BASE}/fiados-atrasados`).catch(() => []),
-      apiFetch(`${API_BASE}/creditos`).catch(() => []),
+      apiFetch(`${API_BASE}/creditos`).catch(() => [])
     ]);
 
-    const movs = normalizarLista(movsResp, ['movimentos', 'data', 'items']);
-    const vendas = normalizarLista(vendasResp, ['vendas', 'data', 'items']);
-    const fiados = normalizarLista(fiadosResp, ['fiados', 'data', 'items']);
-    const creditos = normalizarLista(creditosResp, ['creditos', 'data', 'items']);
-
-    atualizarKpiVendasHoje(vendas);
-    renderMovimentos(movs);
-    renderVendas(vendas);
-    renderFiadosAtrasados(fiados);
-    renderCreditos(creditos);
-  } catch {
-    // erro já tratado em apiFetch / toast
+    atualizarKpiVendasHoje(normalizarLista(vendasResp, ['vendas', 'data', 'items']));
+    renderMovimentos(normalizarLista(movsResp, ['movimentos', 'data', 'items']));
+    renderVendas(normalizarLista(vendasResp, ['vendas', 'data', 'items']));
+    renderFiadosAtrasados(normalizarLista(fiadosResp, ['fiados', 'data', 'items']));
+    renderCreditos(normalizarLista(creditosResp, ['creditos', 'data', 'items']));
+  } catch (err) {
+    if (err?.message !== 'Sem sessão' && err?.message !== '401 Unauthorized') {
+      showFeedback(`Falha ao carregar cantina: ${err.message}`, 'error');
+    }
   }
 }
 
@@ -301,7 +328,7 @@ function renderMovimentos(lista) {
     tr.appendChild(criarCelula(m.tipo));
     tr.appendChild(criarCelula(String(m.quantidade)));
     tr.appendChild(criarCelula(m.observacao || '—'));
-    tbody.appendChild(tr);
+    tbody?.appendChild(tr);
   });
 }
 
@@ -316,13 +343,14 @@ function renderVendas(lista) {
     const tipoBadge = v.status === 'PAGA' ? 'ok' : v.status === 'FIADO' ? 'warn' : 'err';
     tr.appendChild(criarBadge(v.status, tipoBadge));
     tr.appendChild(criarCelula('—'));
-    tbody.appendChild(tr);
+    tbody?.appendChild(tr);
   });
 }
 
 function renderFiadosAtrasados(lista) {
   const arr = Array.isArray(lista) ? lista : [];
-  document.getElementById('kpi-fiados-atrasados').textContent = String(arr.length);
+  const kpiEl = document.getElementById('kpi-fiados-atrasados');
+  if (kpiEl) kpiEl.textContent = String(arr.length);
   const tbody = document.getElementById('tbody-fiados-atrasados');
   limparElemento(tbody);
   arr.forEach((f) => {
@@ -331,7 +359,7 @@ function renderFiadosAtrasados(lista) {
     tr.appendChild(criarCelula(moeda(f.valor_total)));
     tr.appendChild(criarCelula(`${f.dias_uteis_em_aberto} dias`));
     tr.appendChild(criarCelula(f.fiado_data_limite || '—'));
-    tbody.appendChild(tr);
+    tbody?.appendChild(tr);
   });
 }
 
@@ -344,41 +372,40 @@ function renderCreditos(lista) {
     tr.appendChild(criarCelula(moeda(c.limite)));
     tr.appendChild(criarBadge(c.bloqueado ? 'BLOQUEADO' : 'LIBERADO', c.bloqueado ? 'err' : 'ok'));
     tr.appendChild(criarCelula(c.motivo_bloqueio || '—'));
-    tbody.appendChild(tr);
+    tbody?.appendChild(tr);
   });
 }
 
-/* Eventos */
-document.getElementById('btn-add-item').addEventListener('click', () => {
+document.getElementById('btn-add-item')?.addEventListener('click', () => {
   const prodId = document.getElementById('item-produto').value;
   const qtd = Number(document.getElementById('item-qtd').value || 0);
   const prod = produtosCache.find((p) => p.id === prodId);
   if (!prod || qtd <= 0) {
-    toast('Selecione um produto e uma quantidade válida.');
+    showFeedback('Selecione um produto e uma quantidade válida.', 'error');
     return;
   }
   if (qtd > prod.estoque_atual) {
-    toast(`Estoque insuficiente! Disponível: ${prod.estoque_atual}.`);
+    showFeedback(`Estoque insuficiente! Disponível: ${prod.estoque_atual}.`, 'error');
     return;
   }
   carrinho.push({
     produto_id: prod.id,
     nome: prod.nome,
     quantidade: qtd,
-    preco_unitario: Number(prod.preco_atual),
+    preco_unitario: Number(prod.preco_atual)
   });
   renderCarrinho();
 });
 
-document.getElementById('btn-finalizar-venda').addEventListener('click', async () => {
+document.getElementById('btn-finalizar-venda')?.addEventListener('click', async () => {
   if (!carrinho.length) {
-    toast('Adicione pelo menos um item à venda.');
+    showFeedback('Adicione pelo menos um item à venda.', 'error');
     return;
   }
   const forma = document.getElementById('venda-forma').value;
   const alunoId = document.getElementById('venda-aluno').value || null;
   if (forma === 'FIADO' && !alunoId) {
-    toast('Para venda fiado, selecione um aluno matriculado.');
+    showFeedback('Para venda fiado, selecione um aluno matriculado.', 'error');
     return;
   }
   try {
@@ -391,47 +418,47 @@ document.getElementById('btn-finalizar-venda').addEventListener('click', async (
         fiado_autorizado: forma === 'FIADO',
         exceder_limite_autorizado: document.getElementById('venda-exceder-limite').checked,
         motivo_fiado: document.getElementById('venda-motivo-fiado').value || null,
-        itens: carrinho,
-      }),
+        itens: carrinho
+      })
     });
     carrinho = [];
     renderCarrinho();
-    toast('Venda registrada com sucesso!');
+    showFeedback('Venda registrada com sucesso!');
     await carregarTudo();
-  } catch {
-    // toast já exibido
+  } catch (err) {
+    showFeedback(err.message, 'error');
   }
 });
 
-document.getElementById('form-produto').addEventListener('submit', async (e) => {
+document.getElementById('form-produto')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const id = document.getElementById('prod-id').value;
   const payload = {
     nome: document.getElementById('prod-nome').value.trim(),
     tipo: document.getElementById('prod-tipo').value,
     preco_atual: Number(document.getElementById('prod-preco').value),
-    estoque_minimo: Number(document.getElementById('prod-estoque-min').value),
+    estoque_minimo: Number(document.getElementById('prod-estoque-min').value)
   };
   try {
     await apiFetch(id ? `${API_BASE}/produtos/${id}` : `${API_BASE}/produtos`, {
       method: id ? 'PUT' : 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify(payload)
     });
     document.getElementById('form-produto').reset();
     document.getElementById('prod-id').value = '';
-    toast('Produto salvo!');
+    showFeedback('Produto salvo!');
     await carregarTudo();
-  } catch {
-    // toast já exibido
+  } catch (err) {
+    showFeedback(err.message, 'error');
   }
 });
 
-document.getElementById('btn-limpar-produto').addEventListener('click', () => {
+document.getElementById('btn-limpar-produto')?.addEventListener('click', () => {
   document.getElementById('form-produto').reset();
   document.getElementById('prod-id').value = '';
 });
 
-document.getElementById('form-movimento').addEventListener('submit', async (e) => {
+document.getElementById('form-movimento')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const tipo = document.getElementById('mov-tipo').value;
   let qtd = Number(document.getElementById('mov-qtd').value);
@@ -443,18 +470,18 @@ document.getElementById('form-movimento').addEventListener('submit', async (e) =
         produto_id: document.getElementById('mov-produto').value,
         tipo,
         quantidade: qtd,
-        observacao: document.getElementById('mov-obs').value.trim() || null,
-      }),
+        observacao: document.getElementById('mov-obs').value.trim() || null
+      })
     });
     document.getElementById('form-movimento').reset();
-    toast('Movimento de estoque registrado!');
+    showFeedback('Movimento de estoque registrado!');
     await carregarTudo();
-  } catch {
-    // toast já exibido
+  } catch (err) {
+    showFeedback(err.message, 'error');
   }
 });
 
-document.getElementById('form-credito').addEventListener('submit', async (e) => {
+document.getElementById('form-credito')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
     await apiFetch(`${API_BASE}/creditos`, {
@@ -463,17 +490,21 @@ document.getElementById('form-credito').addEventListener('submit', async (e) => 
         aluno_id: document.getElementById('cred-aluno').value,
         limite: Number(document.getElementById('cred-limite').value),
         bloqueado: document.getElementById('cred-bloqueado').checked,
-        motivo_bloqueio: document.getElementById('cred-motivo').value.trim() || null,
-      }),
+        motivo_bloqueio: document.getElementById('cred-motivo').value.trim() || null
+      })
     });
-    toast('Crédito atualizado!');
+    showFeedback('Crédito atualizado!');
     await carregarTudo();
-  } catch {
-    // toast já exibido
+  } catch (err) {
+    showFeedback(err.message, 'error');
   }
 });
 
-document.getElementById('btn-recarregar-fiados').addEventListener('click', carregarTudo);
+document.getElementById('btn-recarregar-fiados')?.addEventListener('click', carregarTudo);
+document.getElementById('btn-atualizar-cantina')?.addEventListener('click', async () => {
+  await carregarTudo();
+  showFeedback('Dados atualizados direto do servidor/banco.');
+});
 
 configurarAbas();
 configurarCamposVenda();

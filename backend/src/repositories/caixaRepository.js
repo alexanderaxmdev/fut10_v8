@@ -1,10 +1,38 @@
 import { pool, withAuditContext } from '../config/db.js';
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function criarErroRepo(statusCode, mensagem) {
+  const err = new Error(mensagem);
+  err.statusCode = statusCode;
+  err.publicMessage = mensagem;
+  err.expose = true;
+  return err;
+}
+
+function assertUuid(valor, rotulo = 'ID') {
+  const id = String(valor || '').trim();
+  if (!UUID_REGEX.test(id)) {
+    throw criarErroRepo(400, `${rotulo} inválido (UUID esperado).`);
+  }
+  return id;
+}
+
+function normalizarLimite(limite, padrao, maximo = 365) {
+  const num = Number(limite);
+  if (!Number.isInteger(num) || num < 1) return padrao;
+  return Math.min(num, maximo);
+}
+
 export async function verificarPermissaoUsuario(usuarioId, codigoPermissao) {
-  if (!usuarioId) return false;
+  if (!usuarioId || !codigoPermissao) return false;
+  const id = String(usuarioId).trim();
+  if (!UUID_REGEX.test(id)) return false;
+
   const { rows } = await pool.query(
     `SELECT public.usuario_tem_permissao($1::uuid, $2::text) AS permitida`,
-    [usuarioId, codigoPermissao]
+    [id, String(codigoPermissao)]
   );
   return Boolean(rows[0]?.permitida);
 }
@@ -36,6 +64,7 @@ export async function buscarCaixaAtual() {
 }
 
 export async function buscarCaixaPorId(caixaId) {
+  const id = assertUuid(caixaId, 'ID do caixa');
   const { rows } = await pool.query(
     `
     SELECT
@@ -55,12 +84,13 @@ export async function buscarCaixaPorId(caixaId) {
     LEFT JOIN public.usuario uf ON uf.id = c.usuario_fechamento
     WHERE c.id = $1::uuid
     `,
-    [caixaId]
+    [id]
   );
   return rows[0] || null;
 }
 
 export async function calcularResumoFinanceiroCaixa(caixaId) {
+  const id = assertUuid(caixaId, 'ID do caixa');
   const { rows } = await pool.query(
     `
     SELECT
@@ -87,14 +117,19 @@ export async function calcularResumoFinanceiroCaixa(caixaId) {
         WHERE pv.caixa_id = $1::uuid
       ), 0) AS total_estornos_cantina
     `,
-    [caixaId]
+    [id]
   );
   const r = rows[0] || {};
-  const totalEntradas = Number(r.total_mensalidades || 0) + Number(r.total_vendas_cantina || 0);
-  const totalEstornos = Number(r.total_estornos_mensalidades || 0) + Number(r.total_estornos_cantina || 0);
+  const totalMensalidades = Number(r.total_mensalidades || 0);
+  const totalVendasCantina = Number(r.total_vendas_cantina || 0);
+  const totalEstornosMensalidades = Number(r.total_estornos_mensalidades || 0);
+  const totalEstornosCantina = Number(r.total_estornos_cantina || 0);
+  const totalEntradas = totalMensalidades + totalVendasCantina;
+  const totalEstornos = totalEstornosMensalidades + totalEstornosCantina;
+
   return {
-    total_mensalidades: Number(r.total_mensalidades || 0),
-    total_vendas_cantina: Number(r.total_vendas_cantina || 0),
+    total_mensalidades: Number(totalMensalidades.toFixed(2)),
+    total_vendas_cantina: Number(totalVendasCantina.toFixed(2)),
     total_entradas: Number(totalEntradas.toFixed(2)),
     total_estornos: Number(totalEstornos.toFixed(2)),
     saldo_liquido_movimentos: Number((totalEntradas - totalEstornos).toFixed(2)),
@@ -102,6 +137,7 @@ export async function calcularResumoFinanceiroCaixa(caixaId) {
 }
 
 export async function listarHistoricoCaixas(limite = 60) {
+  const safeLimit = normalizarLimite(limite, 60);
   const { rows } = await pool.query(
     `
     SELECT
@@ -122,13 +158,16 @@ export async function listarHistoricoCaixas(limite = 60) {
     ORDER BY c.data_referencia DESC, c.aberto_em DESC
     LIMIT $1
     `,
-    [limite]
+    [safeLimit]
   );
   return rows;
 }
 
 export async function abrirCaixa(usuarioId, dados) {
-  return withAuditContext(usuarioId, async (client) => {
+  const atorId = assertUuid(usuarioId, 'ID do usuário');
+  return withAuditContext(atorId, async (client) => {
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext('caixa_diario_abertura'))`);
+
     const { rows: abertos } = await client.query(`
       SELECT id, data_referencia, status
       FROM public.caixa_diario
@@ -136,9 +175,7 @@ export async function abrirCaixa(usuarioId, dados) {
       LIMIT 1
     `);
     if (abertos[0]) {
-      const err = new Error('Já existe um caixa aberto ou reaberto.');
-      err.statusCode = 409;
-      throw err;
+      throw criarErroRepo(409, 'Já existe um caixa aberto ou reaberto.');
     }
 
     const { rows: existenteDia } = await client.query(
@@ -146,9 +183,7 @@ export async function abrirCaixa(usuarioId, dados) {
       [dados.data_referencia]
     );
     if (existenteDia[0]) {
-      const err = new Error('Já existe um caixa cadastrado para esta data de referência.');
-      err.statusCode = 409;
-      throw err;
+      throw criarErroRepo(409, 'Já existe um caixa cadastrado para esta data de referência.');
     }
 
     const { rows } = await client.query(
@@ -165,25 +200,26 @@ export async function abrirCaixa(usuarioId, dados) {
       VALUES ($1::date, $2::numeric, NULL, 'ABERTO', $3::uuid, NULL, NULL)
       RETURNING *
       `,
-      [dados.data_referencia, dados.saldo_inicial, usuarioId]
+      [dados.data_referencia, dados.saldo_inicial, atorId]
     );
     return rows[0];
   });
 }
 
 export async function fecharCaixa(usuarioId, caixaId, dados) {
-  return withAuditContext(usuarioId, async (client) => {
+  const atorId = assertUuid(usuarioId, 'ID do usuário');
+  const id = assertUuid(caixaId, 'ID do caixa');
+
+  return withAuditContext(atorId, async (client) => {
     const { rows: atuais } = await client.query(
       `SELECT * FROM public.caixa_diario WHERE id = $1::uuid FOR UPDATE`,
-      [caixaId]
+      [id]
     );
     const caixa = atuais[0];
     if (!caixa) return null;
 
     if (!['ABERTO', 'REABERTO'].includes(caixa.status)) {
-      const err = new Error('Apenas caixas abertos ou reabertos podem ser fechados.');
-      err.statusCode = 422;
-      throw err;
+      throw criarErroRepo(422, 'Apenas caixas abertos ou reabertos podem ser fechados.');
     }
 
     const { rows } = await client.query(
@@ -196,24 +232,25 @@ export async function fecharCaixa(usuarioId, caixaId, dados) {
        WHERE id = $1::uuid
        RETURNING *
       `,
-      [caixaId, dados.saldo_final, usuarioId]
+      [id, dados.saldo_final, atorId]
     );
     return rows[0];
   });
 }
 
 export async function reabrirCaixa(usuarioId, caixaId, motivo) {
-  return withAuditContext(usuarioId, async (client) => {
+  const atorId = assertUuid(usuarioId, 'ID do usuário');
+  const id = assertUuid(caixaId, 'ID do caixa');
+
+  return withAuditContext(atorId, async (client) => {
     const { rows: atuais } = await client.query(
-      `SELECT id, status FROM public.caixa_diario WHERE id = $1::uuid`,
-      [caixaId]
+      `SELECT id, status FROM public.caixa_diario WHERE id = $1::uuid FOR UPDATE`,
+      [id]
     );
     if (!atuais[0]) return null;
 
     if (atuais[0].status !== 'FECHADO') {
-      const err = new Error('Apenas caixas com status FECHADO podem ser reabertos.');
-      err.statusCode = 422;
-      throw err;
+      throw criarErroRepo(422, 'Apenas caixas com status FECHADO podem ser reabertos.');
     }
 
     const { rows: abertos } = await client.query(
@@ -224,22 +261,20 @@ export async function reabrirCaixa(usuarioId, caixaId, motivo) {
         AND id <> $1::uuid
       LIMIT 1
       `,
-      [caixaId]
+      [id]
     );
     if (abertos[0]) {
-      const err = new Error('Feche o caixa aberto atual antes de reabrir outro.');
-      err.statusCode = 409;
-      throw err;
+      throw criarErroRepo(409, 'Feche o caixa aberto atual antes de reabrir outro.');
     }
 
     await client.query(
       `SELECT public.reabrir_caixa($1::uuid, $2::uuid, $3::text)`,
-      [caixaId, usuarioId, motivo]
+      [id, atorId, motivo]
     );
 
     const { rows: caixaRows } = await client.query(
       `SELECT * FROM public.caixa_diario WHERE id = $1::uuid`,
-      [caixaId]
+      [id]
     );
     const { rows: logRows } = await client.query(
       `
@@ -249,7 +284,7 @@ export async function reabrirCaixa(usuarioId, caixaId, motivo) {
       ORDER BY created_at DESC
       LIMIT 1
       `,
-      [caixaId]
+      [id]
     );
 
     return {
@@ -260,6 +295,7 @@ export async function reabrirCaixa(usuarioId, caixaId, motivo) {
 }
 
 export async function listarHistoricoReaberturas(limite = 100) {
+  const safeLimit = normalizarLimite(limite, 100);
   const { rows } = await pool.query(
     `
     SELECT
@@ -276,7 +312,7 @@ export async function listarHistoricoReaberturas(limite = 100) {
     ORDER BY r.created_at DESC
     LIMIT $1
     `,
-    [limite]
+    [safeLimit]
   );
   return rows;
 }

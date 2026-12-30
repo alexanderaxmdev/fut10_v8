@@ -1,24 +1,38 @@
 import { z } from 'zod';
 import { autenticarUsuario } from '../services/authService.js';
 
-const schemaLogin = z.object({
-  usuario: z
-    .string({ required_error: 'Informe o utilizador.' })
+const schemaLogin = z
+  .object({
+    usuario: z
+      .string({ required_error: 'Informe o usuário.' })
+      .trim()
+      .min(3, 'Informe um usuário válido com pelo menos 3 caracteres.')
+      .max(60, 'O usuário deve ter no máximo 60 caracteres.')
+      .transform((v) => v.toLowerCase()),
+    senha: z
+      .string({ required_error: 'Informe a senha.' })
+      .min(1, 'Informe a senha.')
+      .max(128, 'A senha deve ter no máximo 128 caracteres.'),
+  })
+  .strict();
+
+function normalizarIp(valor) {
+  const limpo = String(valor || '')
     .trim()
-    .min(3, 'Informe um utilizador válido com pelo menos 3 caracteres.')
-    .max(60, 'O utilizador deve ter no máximo 60 caracteres.'),
-  senha: z
-    .string({ required_error: 'Informe a palavra-passe.' })
-    .min(1, 'Informe a palavra-passe.'),
-});
+    .replace(/^::ffff:/, '');
+  if (!limpo) return null;
+  // Aceita apenas IPv4 ou IPv6 simples para não quebrar coluna inet do PostgreSQL
+  const ipv4 = /^(?:\d{1,3}\.){3}\d{1,3}$/;
+  const ipv6 = /^[0-9a-f:]+$/i;
+  if (ipv4.test(limpo) || ipv6.test(limpo)) {
+    return limpo;
+  }
+  return null;
+}
 
 function extrairIp(req) {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.length > 0) {
-    return forwarded.split(',')[0].trim();
-  }
-  const ip = req.socket?.remoteAddress || req.ip || '';
-  return ip.replace(/^::ffff:/, '');
+  const direto = normalizarIp(req.socket?.remoteAddress || req.ip || '');
+  return direto;
 }
 
 export async function loginController(req, res, next) {
@@ -28,12 +42,15 @@ export async function loginController(req, res, next) {
     if (!validacao.success) {
       const primeiraMensagem =
         validacao.error.issues[0]?.message || 'Dados de acesso inválidos.';
-      return res.status(400).json({ mensagem: primeiraMensagem });
+      return res.status(400).json({
+        error: primeiraMensagem,
+        mensagem: primeiraMensagem,
+      });
     }
 
     const { usuario, senha } = validacao.data;
     const ipAddress = extrairIp(req);
-    const userAgent = req.headers['user-agent'] || '';
+    const userAgent = String(req.headers['user-agent'] || '').slice(0, 500);
 
     const resultado = await autenticarUsuario({
       usuario,
@@ -44,8 +61,13 @@ export async function loginController(req, res, next) {
 
     return res.status(200).json(resultado);
   } catch (erro) {
-    if (erro && erro.status) {
-      return res.status(erro.status).json({ mensagem: erro.mensagem });
+    const status = Number(erro?.statusCode || erro?.status);
+    if (status >= 400 && status < 500) {
+      const mensagem = erro?.publicMessage || erro?.mensagem || erro?.message || 'Falha na autenticação.';
+      return res.status(status).json({
+        error: mensagem,
+        mensagem,
+      });
     }
     return next(erro);
   }

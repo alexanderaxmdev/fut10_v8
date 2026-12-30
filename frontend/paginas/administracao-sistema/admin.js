@@ -1,4 +1,5 @@
 const API_BASE = '/api/admin';
+const STORAGE_SESSAO = 'fut10_sessao';
 
 const el = {
   usuarioLogado: document.getElementById('usuario-logado'),
@@ -49,6 +50,7 @@ const el = {
 };
 
 let usuariosCache = [];
+let configuracoesCache = [];
 let matrizPermissoes = {
   permissoes: [],
   perfil_permissao: [],
@@ -58,16 +60,43 @@ let matrizPermissoes = {
 let componentesCache = [];
 let auditoriaCache = [];
 
+function escapeHtml(text) {
+  return String(text ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;');
+}
+
+function lerSessao() {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_SESSAO);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 function obterToken() {
+  const sessao = lerSessao();
   return (
+    sessao?.token ||
+    sessionStorage.getItem('fut10_token') ||
     localStorage.getItem('fut10_token') ||
     localStorage.getItem('token') ||
-    sessionStorage.getItem('fut10_token') ||
     ''
   );
 }
 
 function obterUsuarioSalvo() {
+  const sessao = lerSessao();
+  if (sessao?.nome || sessao?.usuario || sessao?.perfil) {
+    return {
+      nome: sessao.nome || sessao.usuario || 'Usuário',
+      perfil: sessao.perfil || '',
+    };
+  }
   const raw = localStorage.getItem('fut10_usuario') || localStorage.getItem('usuario');
   if (!raw) return null;
   try {
@@ -86,11 +115,11 @@ function formatarDataHora(iso) {
 
 function mostrarAlerta(mensagem, tipo = 'erro') {
   el.alerta.textContent = mensagem;
-  el.alerta.className = `alerta ${tipo === 'ok' ? 'ok' : ''}`;
+  el.alerta.className = tipo === 'ok' ? 'feedback-banner is-ok' : 'feedback-banner';
 }
 
 function limparAlerta() {
-  el.alerta.className = 'alerta oculto';
+  el.alerta.className = 'feedback-banner is-hidden';
   el.alerta.textContent = '';
 }
 
@@ -102,7 +131,11 @@ async function apiFetch(caminho, opcoes = {}) {
     ...(opcoes.headers || {}),
   };
 
-  const resp = await fetch(`${API_BASE}${caminho}`, { ...opcoes, headers });
+  const resp = await fetch(`${API_BASE}${caminho}`, {
+    credentials: 'same-origin',
+    ...opcoes,
+    headers,
+  });
   const data = await resp.json().catch(() => ({}));
 
   if (!resp.ok) {
@@ -121,11 +154,11 @@ function renderizarUsuarios() {
     .map(
       (u) => `
       <tr>
-        <td>${u.nome}</td>
-        <td>${u.login_usuario || '—'}</td>
-        <td>${u.perfil}</td>
+        <td>${escapeHtml(u.nome)}</td>
+        <td>${escapeHtml(u.login_usuario || '—')}</td>
+        <td>${escapeHtml(u.perfil)}</td>
         <td><span class="${u.ativo ? 'tag-ok' : 'tag-off'}">${u.ativo ? 'ATIVO' : 'INATIVO'}</span></td>
-        <td><button type="button" class="btn btn-secundario" data-editar-usuario="${u.id}">Editar</button></td>
+        <td><button type="button" class="btn btn-secondary" data-editar-usuario="${escapeHtml(u.id)}">Editar</button></td>
       </tr>
     `
     )
@@ -133,9 +166,9 @@ function renderizarUsuarios() {
 
   const atualSel = el.selectUsuarioPerm.value;
   el.selectUsuarioPerm.innerHTML = usuariosCache
-    .map((u) => `<option value="${u.id}">${u.nome} (${u.perfil})</option>`)
+    .map((u) => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.nome)} (${escapeHtml(u.perfil)})</option>`)
     .join('');
-  if (atualSel && usuariosCache.some((u) => u.id === atualSel)) {
+  if (atualSel && usuariosCache.some((u) => String(u.id) === String(atualSel))) {
     el.selectUsuarioPerm.value = atualSel;
   }
 }
@@ -153,17 +186,17 @@ function renderizarMatrizPermissoes() {
   const perfilSet = new Set(
     matrizPermissoes.perfil_permissao
       .filter((x) => x.perfil === perfilSel)
-      .map((x) => x.permissao_id)
+      .map((x) => String(x.permissao_id))
   );
   const userSet = new Set(
     matrizPermissoes.usuario_permissao
-      .filter((x) => x.usuario_id === usuarioSel)
-      .map((x) => x.permissao_id)
+      .filter((x) => String(x.usuario_id) === String(usuarioSel))
+      .map((x) => String(x.permissao_id))
   );
   const customMap = new Map(
     matrizPermissoes.usuario_permissao_custom
-      .filter((x) => x.usuario_id === usuarioSel)
-      .map((x) => [x.permissao_id, x.permitido])
+      .filter((x) => String(x.usuario_id) === String(usuarioSel))
+      .map((x) => [String(x.permissao_id), x.permitido])
   );
 
   if (!matrizPermissoes.permissoes.length) {
@@ -173,15 +206,16 @@ function renderizarMatrizPermissoes() {
 
   el.tbodyPermissoes.innerHTML = matrizPermissoes.permissoes
     .map((p) => {
-      const customVal = customMap.has(p.id) ? String(customMap.get(p.id)) : '';
+      const pid = String(p.id);
+      const customVal = customMap.has(pid) ? String(customMap.get(pid)) : '';
       return `
         <tr>
-          <td><code>${p.codigo}</code></td>
-          <td>${p.descricao || '—'}</td>
-          <td><input type="checkbox" data-perm-perfil="${p.id}" ${perfilSet.has(p.id) ? 'checked' : ''} /></td>
-          <td><input type="checkbox" data-perm-usuario="${p.id}" ${userSet.has(p.id) ? 'checked' : ''} /></td>
+          <td><code>${escapeHtml(p.codigo)}</code></td>
+          <td>${escapeHtml(p.descricao || '—')}</td>
+          <td><input type="checkbox" data-perm-perfil="${escapeHtml(pid)}" ${perfilSet.has(pid) ? 'checked' : ''} /></td>
+          <td><input type="checkbox" data-perm-usuario="${escapeHtml(pid)}" ${userSet.has(pid) ? 'checked' : ''} /></td>
           <td>
-            <select data-perm-custom="${p.id}">
+            <select data-perm-custom="${escapeHtml(pid)}">
               <option value="" ${customVal === '' ? 'selected' : ''}>Padrão</option>
               <option value="true" ${customVal === 'true' ? 'selected' : ''}>Permitir</option>
               <option value="false" ${customVal === 'false' ? 'selected' : ''}>Bloquear</option>
@@ -212,10 +246,10 @@ async function carregarAcessos() {
     .map(
       (h) => `
       <tr>
-        <td>${formatarDataHora(h.created_at)}</td>
-        <td>${h.usuario_nome || '—'}</td>
-        <td>${h.login_usuario || '—'}</td>
-        <td>${h.ip_address || '—'}</td>
+        <td>${escapeHtml(formatarDataHora(h.created_at))}</td>
+        <td>${escapeHtml(h.usuario_nome || '—')}</td>
+        <td>${escapeHtml(h.login_usuario || '—')}</td>
+        <td>${escapeHtml(h.ip_address || '—')}</td>
         <td><span class="${h.sucesso ? 'tag-ok' : 'tag-off'}">${h.sucesso ? 'SUCESSO' : 'FALHA'}</span></td>
       </tr>
     `
@@ -226,25 +260,25 @@ async function carregarAcessos() {
 /* Configurações */
 async function carregarConfiguracoes() {
   const linhas = await apiFetch('/configuracoes');
-  if (!linhas.length) {
+  configuracoesCache = Array.isArray(linhas) ? linhas : [];
+
+  if (!configuracoesCache.length) {
     el.tbodyConfiguracoes.innerHTML = '<tr><td colspan="5" class="meta">Nenhuma configuração encontrada.</td></tr>';
     return;
   }
-  el.tbodyConfiguracoes.innerHTML = linhas
+  el.tbodyConfiguracoes.innerHTML = configuracoesCache
     .map(
       (c) => `
       <tr>
-        <td><code>${c.chave}</code></td>
-        <td>${c.valor}</td>
-        <td>${c.descricao || '—'}</td>
-        <td>${c.atualizado_por_nome || '—'}</td>
-        <td><button type="button" class="btn btn-secundario" data-editar-cfg="${c.chave}">Editar</button></td>
+        <td><code>${escapeHtml(c.chave)}</code></td>
+        <td>${escapeHtml(c.valor)}</td>
+        <td>${escapeHtml(c.descricao || '—')}</td>
+        <td>${escapeHtml(c.atualizado_por_nome || '—')}</td>
+        <td><button type="button" class="btn btn-secondary" data-editar-cfg="${escapeHtml(c.chave)}">Editar</button></td>
       </tr>
     `
     )
     .join('');
-
-  el.tbodyConfiguracoes.dataset.rows = JSON.stringify(linhas);
 }
 
 /* Dashboard Componentes */
@@ -258,14 +292,14 @@ async function carregarDashboardComponentes() {
     .map(
       (c) => `
       <tr>
-        <td>${c.id}</td>
-        <td>${c.ordem}</td>
-        <td>${c.bloco}</td>
-        <td><code>${c.codigo_componente}</code></td>
-        <td>${c.titulo}</td>
-        <td>${c.tipo_widget}</td>
+        <td>${escapeHtml(c.id)}</td>
+        <td>${escapeHtml(c.ordem)}</td>
+        <td>${escapeHtml(c.bloco)}</td>
+        <td><code>${escapeHtml(c.codigo_componente)}</code></td>
+        <td>${escapeHtml(c.titulo)}</td>
+        <td>${escapeHtml(c.tipo_widget)}</td>
         <td><span class="${c.ativo ? 'tag-ok' : 'tag-off'}">${c.ativo ? 'ATIVO' : 'OFF'}</span></td>
-        <td><button type="button" class="btn btn-secundario" data-editar-cmp="${c.id}">Editar</button></td>
+        <td><button type="button" class="btn btn-secondary" data-editar-cmp="${escapeHtml(c.id)}">Editar</button></td>
       </tr>
     `
     )
@@ -287,12 +321,12 @@ async function carregarAuditoria() {
     .map(
       (a, idx) => `
       <tr>
-        <td>${formatarDataHora(a.created_at)}</td>
-        <td><code>${a.tabela_afetada}</code></td>
-        <td>${a.acao}</td>
-        <td>${a.usuario_nome || '—'}</td>
-        <td><code>${String(a.registro_id).slice(0, 8)}…</code></td>
-        <td><button type="button" class="btn btn-secundario" data-ver-audit="${idx}">JSON</button></td>
+        <td>${escapeHtml(formatarDataHora(a.created_at))}</td>
+        <td><code>${escapeHtml(a.tabela_afetada)}</code></td>
+        <td>${escapeHtml(a.acao)}</td>
+        <td>${escapeHtml(a.usuario_nome || '—')}</td>
+        <td><code>${escapeHtml(String(a.registro_id || '').slice(0, 8))}…</code></td>
+        <td><button type="button" class="btn btn-secondary" data-ver-audit="${idx}">JSON</button></td>
       </tr>
     `
     )
@@ -315,13 +349,18 @@ async function atualizarTudo() {
   }
 }
 
-/* Abas */
-document.querySelectorAll('.aba').forEach((btn) => {
+/* Subnavegação / Abas */
+document.querySelectorAll('.subnav-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     const alvo = btn.dataset.aba;
-    document.querySelectorAll('.aba').forEach((b) => b.classList.toggle('ativa', b === btn));
-    document.querySelectorAll('.painel').forEach((p) => p.classList.add('oculto'));
-    document.getElementById(`painel-${alvo}`).classList.remove('oculto');
+    document.querySelectorAll('.subnav-btn').forEach((b) => {
+      const ativa = b === btn;
+      b.classList.toggle('is-active', ativa);
+      b.setAttribute('aria-selected', String(ativa));
+    });
+    document.querySelectorAll('.painel').forEach((p) => {
+      p.classList.toggle('is-hidden', p.id !== `painel-${alvo}`);
+    });
   });
 });
 
@@ -350,7 +389,7 @@ el.btnNovoUsuario.addEventListener('click', () => {
 el.tbodyUsuarios.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-editar-usuario]');
   if (!btn) return;
-  const u = usuariosCache.find((x) => x.id === btn.dataset.editarUsuario);
+  const u = usuariosCache.find((x) => String(x.id) === String(btn.dataset.editarUsuario));
   if (!u) return;
   el.modalUsuarioTitulo.textContent = 'Editar Usuário';
   el.usrId.value = u.id;
@@ -487,8 +526,7 @@ el.formConfig.addEventListener('submit', async (e) => {
 el.tbodyConfiguracoes.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-editar-cfg]');
   if (!btn) return;
-  const rows = JSON.parse(el.tbodyConfiguracoes.dataset.rows || '[]');
-  const c = rows.find((x) => x.chave === btn.dataset.editarCfg);
+  const c = configuracoesCache.find((x) => x.chave === btn.dataset.editarCfg);
   if (!c) return;
   el.cfgChave.value = c.chave;
   el.cfgValor.value = c.valor;
@@ -552,7 +590,7 @@ el.btnAtualizar.addEventListener('click', atualizarTudo);
 
 const usuario = obterUsuarioSalvo();
 if (usuario?.nome) {
-  el.usuarioLogado.textContent = `${usuario.nome} (${usuario.perfil || ''})`;
+  el.usuarioLogado.textContent = `${usuario.nome}${usuario.perfil ? ` (${usuario.perfil})` : ''}`;
 }
 
 atualizarTudo();

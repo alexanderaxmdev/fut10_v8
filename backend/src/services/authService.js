@@ -7,44 +7,64 @@ import {
   registrarHistoricoLogin,
 } from '../repositories/authRepository.js';
 
+const HASH_DUMMY =
+  '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+
+function criarErroAuth(statusCode, mensagem) {
+  const erro = new Error(mensagem);
+  erro.statusCode = statusCode;
+  erro.status = statusCode;
+  erro.publicMessage = mensagem;
+  erro.mensagem = mensagem;
+  erro.expose = true;
+  return erro;
+}
+
+async function registrarHistoricoSeguro(payload) {
+  try {
+    await registrarHistoricoLogin(payload);
+  } catch (err) {
+    console.error('Falha ao registrar histórico de login:', err?.message || err);
+  }
+}
+
 export async function autenticarUsuario({ usuario, senha, ipAddress, userAgent }) {
-  const registro = await buscarCredenciaisPorUsuario(usuario);
+  const loginNormalizado = String(usuario || '').trim().toLowerCase();
+  const senhaInformada = typeof senha === 'string' ? senha : '';
+
+  if (!loginNormalizado || !senhaInformada) {
+    throw criarErroAuth(400, 'Informe usuário e senha.');
+  }
+
+  const registro = await buscarCredenciaisPorUsuario(loginNormalizado);
 
   if (!registro) {
-    throw {
-      status: 401,
-      mensagem: 'Utilizador ou palavra-passe inválidos.',
-    };
+    await bcrypt.compare(senhaInformada, HASH_DUMMY);
+    throw criarErroAuth(401, 'Usuário ou senha inválidos.');
   }
 
   if (!registro.ativo) {
-    await registrarHistoricoLogin({
+    await registrarHistoricoSeguro({
       usuarioId: registro.usuario_id,
-      ipAddress,
-      userAgent,
+      ipAddress: ipAddress || null,
+      userAgent: userAgent || '',
       sucesso: false,
     });
 
-    throw {
-      status: 403,
-      mensagem: 'Este utilizador está inativo. Contacte a administração.',
-    };
+    throw criarErroAuth(403, 'Este usuário está inativo. Contate a administração.');
   }
 
-  const senhaValida = await bcrypt.compare(senha, registro.senha_hash);
+  const senhaValida = await bcrypt.compare(senhaInformada, registro.senha_hash);
 
-  await registrarHistoricoLogin({
+  await registrarHistoricoSeguro({
     usuarioId: registro.usuario_id,
-    ipAddress,
-    userAgent,
+    ipAddress: ipAddress || null,
+    userAgent: userAgent || '',
     sucesso: senhaValida,
   });
 
   if (!senhaValida) {
-    throw {
-      status: 401,
-      mensagem: 'Utilizador ou palavra-passe inválidos.',
-    };
+    throw criarErroAuth(401, 'Usuário ou senha inválidos.');
   }
 
   const permissoes = await buscarPermissoesDoUsuario(registro.usuario_id);
@@ -59,12 +79,13 @@ export async function autenticarUsuario({ usuario, senha, ipAddress, userAgent }
   const segredo = obterSegredoJwt();
   const token = jwt.sign(
     {
+      sub: String(usuarioDados.id),
       usuarioId: usuarioDados.id,
       usuario: usuarioDados.usuario,
       perfil: usuarioDados.perfil,
     },
     segredo,
-    { expiresIn: '12h' }
+    { algorithm: 'HS256', expiresIn: '12h' }
   );
 
   return {

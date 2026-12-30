@@ -4,13 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FUT10 • Financeiro</title>
+  <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#0b1f3a" />
   <link rel="stylesheet" href="../../compartilhado/css/variaveis.css" />
   <link rel="stylesheet" href="../../compartilhado/css/reset.css" />
   <link rel="stylesheet" href="../../compartilhado/css/global-header.css" />
   <link rel="stylesheet" href="./financeiro.css" />
 </head>
-<body class="fut10-app">
+<body class="fut10-app" data-page="financeiro">
   <div class="app-shell">
     <div class="psg-faixa-topo" aria-hidden="true"></div>
 
@@ -63,7 +64,7 @@
       </button>
     </nav>
 
-    <div id="feedbackBanner" class="feedback-banner is-hidden" role="alert" aria-live="polite"></div>
+    <div id="feedbackBanner" class="feedback-banner is-hidden" role="status" aria-live="polite"></div>
 
     <main class="main-content">
       <!-- 1. VISÃO GERAL & INADIMPLÊNCIA -->
@@ -100,7 +101,7 @@
             <button type="button" class="btn btn-secondary" id="btn-recalcular-status">
               Recalcular status (dias úteis)
             </button>
-            <a href="../caixa/caixa.html" class="btn btn-accent">
+            <a href="../controle-caixa/caixa.html" class="btn btn-accent">
               Abrir / Ver Caixa Diário
             </a>
           </div>
@@ -131,7 +132,7 @@
       </section>
 
       <!-- 2. MENSALIDADES -->
-      <section id="subpage-mensalidades" class="subpage">
+      <section id="subpage-mensalidades" class="subpage" aria-label="Mensalidades">
         <article class="card">
           <div class="card-header">
             <div>
@@ -214,7 +215,7 @@
       </section>
 
       <!-- 3. RECEBER & ALOCAR -->
-      <section id="subpage-receber" class="subpage">
+      <section id="subpage-receber" class="subpage" aria-label="Receber e Alocar">
         <form class="card form-card" id="form-pagamento" novalidate>
           <div class="card-header">
             <div>
@@ -307,7 +308,7 @@
       </section>
 
       <!-- 4. ESTORNOS -->
-      <section id="subpage-estornos" class="subpage">
+      <section id="subpage-estornos" class="subpage" aria-label="Estornos">
         <form class="card form-card" id="form-estorno" novalidate>
           <div class="card-header">
             <div>
@@ -357,7 +358,7 @@
       </section>
 
       <!-- 5. DESCONTOS -->
-      <section id="subpage-descontos" class="subpage">
+      <section id="subpage-descontos" class="subpage" aria-label="Descontos">
         <form class="card form-card" id="form-desconto" novalidate>
           <div class="card-header">
             <div>
@@ -427,7 +428,7 @@
       </section>
 
       <!-- 6. PLANOS -->
-      <section id="subpage-planos" class="subpage">
+      <section id="subpage-planos" class="subpage" aria-label="Planos">
         <form class="card form-card" id="form-plano" novalidate>
           <div class="card-header">
             <div>

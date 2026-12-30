@@ -16,29 +16,59 @@ import {
 
 const router = Router();
 
-const uuidSchema = z.string().uuid('ID inválido.');
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const produtoCreateSchema = z.object({
-  nome: z.string().trim().min(1, 'Nome do produto é obrigatório.').max(150),
-  tipo: z.string().trim().max(50).nullable().optional(),
-  preco_atual: z.coerce.number().min(0, 'Preço não pode ser negativo.'),
-  estoque_atual: z.coerce.number().int().min(0).optional().default(0),
-  estoque_minimo: z.coerce.number().int().min(0).optional().default(0),
-  ativo: z.boolean().optional().default(true),
-});
+const uuidSchema = z
+  .string()
+  .trim()
+  .regex(UUID_REGEX, 'ID inválido (UUID esperado).');
 
-const produtoUpdateSchema = produtoCreateSchema.partial();
+const produtoCreateSchema = z
+  .object({
+    nome: z.string().trim().min(1, 'Nome do produto é obrigatório.').max(150),
+    tipo: z.string().trim().max(50).nullable().optional(),
+    preco_atual: z.coerce.number().finite().min(0, 'Preço não pode ser negativo.'),
+    estoque_atual: z.coerce.number().int().min(0).optional().default(0),
+    estoque_minimo: z.coerce.number().int().min(0).optional().default(0),
+    ativo: z.boolean().optional().default(true),
+  })
+  .strict();
 
-const movimentoEstoqueSchema = z.object({
-  produto_id: uuidSchema,
-  tipo: z.enum(['ENTRADA', 'SAIDA', 'AJUSTE', 'PERDA', 'DEVOLUCAO']),
-  quantidade: z.coerce
-    .number()
-    .int()
-    .refine((v) => v !== 0, 'Quantidade não pode ser zero.'),
-  venda_id: uuidSchema.nullable().optional(),
-  observacao: z.string().trim().max(500).nullable().optional(),
-});
+const produtoUpdateSchema = produtoCreateSchema
+  .partial()
+  .refine((obj) => Object.keys(obj).length > 0, {
+    message: 'Informe ao menos um campo para atualizar.',
+  });
+
+const movimentoEstoqueSchema = z
+  .object({
+    produto_id: uuidSchema,
+    tipo: z.enum(['ENTRADA', 'SAIDA', 'AJUSTE', 'PERDA', 'DEVOLUCAO']),
+    quantidade: z.coerce
+      .number()
+      .int()
+      .refine((v) => v !== 0, 'Quantidade não pode ser zero.'),
+    venda_id: uuidSchema.nullable().optional(),
+    observacao: z.string().trim().max(500).nullable().optional(),
+  })
+  .strict()
+  .superRefine((dados, ctx) => {
+    if (['ENTRADA', 'DEVOLUCAO'].includes(dados.tipo) && dados.quantidade <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['quantidade'],
+        message: 'Entradas e devoluções devem ter quantidade positiva.',
+      });
+    }
+    if (['SAIDA', 'PERDA'].includes(dados.tipo) && dados.quantidade >= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['quantidade'],
+        message: 'Saídas e perdas devem ter quantidade negativa.',
+      });
+    }
+  });
 
 const vendaCreateSchema = z
   .object({
@@ -51,13 +81,16 @@ const vendaCreateSchema = z
     motivo_fiado: z.string().trim().max(500).nullable().optional(),
     itens: z
       .array(
-        z.object({
-          produto_id: uuidSchema,
-          quantidade: z.coerce.number().int().min(1, 'Quantidade deve ser maior que zero.'),
-        })
+        z
+          .object({
+            produto_id: uuidSchema,
+            quantidade: z.coerce.number().int().min(1, 'Quantidade deve ser maior que zero.'),
+          })
+          .strict()
       )
       .min(1, 'Informe ao menos um item na venda.'),
   })
+  .strict()
   .superRefine((dados, ctx) => {
     const isFiado = dados.forma_pagamento === 'FIADO' || dados.fiado_autorizado;
     if (isFiado && !dados.aluno_id) {
@@ -74,22 +107,32 @@ const vendaCreateSchema = z
         message: 'Informe o motivo do fiado.',
       });
     }
+    if (dados.forma_pagamento !== 'CREDITO' && dados.total_parcelas > 1) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['total_parcelas'],
+        message: 'Parcelamento só é permitido para pagamento em CREDITO.',
+      });
+    }
   });
 
-const estornoVendaSchema = z.object({
-  pagamento_venda_id: uuidSchema,
-  valor: z.coerce.number().positive('Valor do estorno deve ser maior que zero.'),
-  motivo: z.string().trim().min(1, 'Motivo do estorno é obrigatório.'),
-});
+const estornoVendaSchema = z
+  .object({
+    pagamento_venda_id: uuidSchema,
+    valor: z.coerce.number().finite().positive('Valor do estorno deve ser maior que zero.'),
+    motivo: z.string().trim().min(1, 'Motivo do estorno é obrigatório.').max(500),
+  })
+  .strict();
 
 const creditoSchema = z
   .object({
     aluno_id: uuidSchema,
     responsavel_id: uuidSchema.nullable().optional(),
-    limite: z.coerce.number().min(0, 'Limite não pode ser negativo.'),
+    limite: z.coerce.number().finite().min(0, 'Limite não pode ser negativo.'),
     bloqueado: z.boolean().optional().default(false),
     motivo_bloqueio: z.string().trim().max(500).nullable().optional(),
   })
+  .strict()
   .superRefine((dados, ctx) => {
     if (dados.bloqueado && (!dados.motivo_bloqueio || dados.motivo_bloqueio.length === 0)) {
       ctx.addIssue({
@@ -100,188 +143,229 @@ const creditoSchema = z
     }
   });
 
-function extrairUsuarioId(req) {
-  return (
-    req.usuario?.id ||
-    req.user?.id ||
-    req.auth?.usuarioId ||
-    req.headers['x-usuario-id'] ||
-    null
-  );
+function validarBodyObjeto(req, res, next) {
+  if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+    return res.status(400).json({
+      error: 'Corpo da requisição inválido ou vazio.',
+      mensagem: 'Envie um objeto JSON válido no corpo da requisição.',
+    });
+  }
+  return next();
 }
 
-function exigirUsuario(req, res, next) {
-  const usuarioId = extrairUsuarioId(req);
-  if (!usuarioId) {
+function exigirUsuarioAutenticado(req, res, next) {
+  const usuarioId = String(req.usuario?.id || '').trim();
+  const perfil = String(req.usuario?.perfil || '').trim();
+
+  if (!usuarioId || !UUID_REGEX.test(usuarioId) || !perfil) {
     return res.status(401).json({
       error: 'Sessão inválida ou não autenticada.',
       mensagem: 'Sessão inválida ou não autenticada.',
     });
   }
+
   req.usuarioId = usuarioId;
   return next();
 }
 
-function exigirPermissao(codigo) {
+function exigirPermissao(...codigosPermitidos) {
   return (req, res, next) => {
-    const perfil = req.usuario?.perfil || req.user?.perfil;
-    const permissoes =
-      req.usuario?.permissoes ||
-      req.user?.permissoes ||
-      [];
+    const perfil = String(req.usuario?.perfil || '').toUpperCase();
+    const permissoes = Array.isArray(req.usuario?.permissoes) ? req.usuario.permissoes : [];
 
-    if (perfil === 'ADMIN' || (Array.isArray(permissoes) && permissoes.includes(codigo))) {
+    if (perfil === 'ADMIN' || codigosPermitidos.some((cod) => permissoes.includes(cod))) {
       return next();
     }
 
     return res.status(403).json({
-      error: `Sem permissão (${codigo}).`,
-      mensagem: `Você não tem permissão para executar esta ação (${codigo}).`,
+      error: `Sem permissão (${codigosPermitidos.join(' ou ')}).`,
+      mensagem: 'Você não tem permissão para executar esta ação.',
     });
   };
 }
 
-router.use(exigirUsuario);
+router.use(exigirUsuarioAutenticado);
 
 /* Produtos */
-router.get('/produtos', async (req, res, next) => {
+router.get('/produtos', async (_req, res, next) => {
   try {
     const dados = await listarProdutos();
-    res.json(dados);
+    return res.json(dados);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
-router.post('/produtos', exigirPermissao('PRECO_ALTERAR'), async (req, res, next) => {
-  try {
-    const parsed = produtoCreateSchema.parse(req.body);
-    const criado = await criarProduto(req.usuarioId, parsed);
-    res.status(201).json(criado);
-  } catch (err) {
-    next(err);
-  }
-});
-
-router.put('/produtos/:id', exigirPermissao('PRECO_ALTERAR'), async (req, res, next) => {
-  try {
-    const id = uuidSchema.parse(req.params.id);
-    const parsed = produtoUpdateSchema.parse(req.body);
-    const atualizado = await atualizarProduto(req.usuarioId, id, parsed);
-    if (!atualizado) {
-      return res.status(404).json({ error: 'Produto não encontrado.', mensagem: 'Produto não encontrado.' });
+router.post(
+  '/produtos',
+  exigirPermissao('PRECO_ALTERAR'),
+  validarBodyObjeto,
+  async (req, res, next) => {
+    try {
+      const parsed = produtoCreateSchema.parse(req.body);
+      const criado = await criarProduto(req.usuarioId, parsed);
+      return res.status(201).json(criado);
+    } catch (err) {
+      return next(err);
     }
-    res.json(atualizado);
-  } catch (err) {
-    next(err);
   }
-});
+);
+
+router.put(
+  '/produtos/:id',
+  exigirPermissao('PRECO_ALTERAR'),
+  validarBodyObjeto,
+  async (req, res, next) => {
+    try {
+      const id = uuidSchema.parse(req.params.id);
+      const parsed = produtoUpdateSchema.parse(req.body);
+      const atualizado = await atualizarProduto(req.usuarioId, id, parsed);
+      if (!atualizado) {
+        return res.status(404).json({
+          error: 'Produto não encontrado.',
+          mensagem: 'Produto não encontrado.',
+        });
+      }
+      return res.json(atualizado);
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
 
 /* Estoque */
-router.get('/estoque/movimentos', async (req, res, next) => {
+router.get('/estoque/movimentos', async (_req, res, next) => {
   try {
     const dados = await listarMovimentosEstoque();
-    res.json(dados);
+    return res.json(dados);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
-router.post('/estoque/movimentos', exigirPermissao('PRECO_ALTERAR'), async (req, res, next) => {
-  try {
-    const parsed = movimentoEstoqueSchema.parse(req.body);
-    const criado = await registrarMovimentoEstoque(req.usuarioId, parsed);
-    res.status(201).json(criado);
-  } catch (err) {
-    next(err);
+router.post(
+  '/estoque/movimentos',
+  exigirPermissao('PRECO_ALTERAR', 'CANTINA_VENDER'),
+  validarBodyObjeto,
+  async (req, res, next) => {
+    try {
+      const parsed = movimentoEstoqueSchema.parse(req.body);
+      const criado = await registrarMovimentoEstoque(req.usuarioId, parsed);
+      return res.status(201).json(criado);
+    } catch (err) {
+      return next(err);
+    }
   }
-});
+);
 
 /* Vendas e Fiado */
-router.get('/vendas', async (req, res, next) => {
+router.get('/vendas', async (_req, res, next) => {
   try {
     const dados = await listarVendas();
-    res.json(dados);
+    return res.json(dados);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
-router.post('/vendas', exigirPermissao('CANTINA_VENDER'), async (req, res, next) => {
-  try {
-    const parsed = vendaCreateSchema.parse(req.body);
-    const isFiado = parsed.forma_pagamento === 'FIADO' || parsed.fiado_autorizado;
+router.post(
+  '/vendas',
+  exigirPermissao('CANTINA_VENDER'),
+  validarBodyObjeto,
+  async (req, res, next) => {
+    try {
+      const parsed = vendaCreateSchema.parse(req.body);
+      const isFiado = parsed.forma_pagamento === 'FIADO' || parsed.fiado_autorizado;
+      const perfil = String(req.usuario?.perfil || '').toUpperCase();
+      const permissoes = Array.isArray(req.usuario?.permissoes) ? req.usuario.permissoes : [];
 
-    if (isFiado) {
-      const perfil = req.usuario?.perfil || req.user?.perfil;
-      const permissoes = req.usuario?.permissoes || req.user?.permissoes || [];
-      const podeFiado = perfil === 'ADMIN' || permissoes.includes('FIADO_LIBERAR');
-      if (!podeFiado) {
+      if (isFiado && perfil !== 'ADMIN' && !permissoes.includes('FIADO_LIBERAR')) {
         return res.status(403).json({
           error: 'Sem permissão (FIADO_LIBERAR).',
           mensagem: 'Você não tem permissão para liberar venda fiado.',
         });
       }
+
+      if (
+        parsed.exceder_limite_autorizado &&
+        perfil !== 'ADMIN' &&
+        !permissoes.includes('FIADO_LIMITE_ALTERAR')
+      ) {
+        return res.status(403).json({
+          error: 'Sem permissão (FIADO_LIMITE_ALTERAR).',
+          mensagem: 'Você não tem permissão para autorizar compra acima do limite de fiado.',
+        });
+      }
+
+      const venda = await criarVendaCompleta(req.usuarioId, {
+        aluno_id: parsed.aluno_id ?? null,
+        responsavel_id: parsed.responsavel_id ?? null,
+        fiado_autorizado: isFiado,
+        exceder_limite_autorizado: parsed.exceder_limite_autorizado,
+        motivo_fiado: parsed.motivo_fiado ?? null,
+        itens: parsed.itens,
+        pagamento: isFiado
+          ? null
+          : {
+              forma_pagamento: parsed.forma_pagamento,
+              total_parcelas: parsed.total_parcelas,
+            },
+      });
+
+      return res.status(201).json(venda);
+    } catch (err) {
+      return next(err);
     }
-
-    const venda = await criarVendaCompleta(req.usuarioId, {
-      aluno_id: parsed.aluno_id ?? null,
-      responsavel_id: parsed.responsavel_id ?? null,
-      fiado_autorizado: isFiado,
-      exceder_limite_autorizado: parsed.exceder_limite_autorizado,
-      motivo_fiado: parsed.motivo_fiado ?? null,
-      itens: parsed.itens,
-      pagamento: isFiado
-        ? null
-        : {
-            forma_pagamento: parsed.forma_pagamento,
-            total_parcelas: parsed.total_parcelas,
-          },
-    });
-
-    res.status(201).json(venda);
-  } catch (err) {
-    next(err);
   }
-});
+);
 
-router.get('/fiados-atrasados', async (req, res, next) => {
+router.get('/fiados-atrasados', async (_req, res, next) => {
   try {
     const dados = await listarFiadosAtrasados();
-    res.json(dados);
+    return res.json(dados);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
-router.post('/vendas/estornos', exigirPermissao('ESTORNO_AUTORIZAR'), async (req, res, next) => {
-  try {
-    const parsed = estornoVendaSchema.parse(req.body);
-    const estorno = await registrarEstornoVenda(req.usuarioId, parsed);
-    res.status(201).json(estorno);
-  } catch (err) {
-    next(err);
+router.post(
+  '/vendas/estornos',
+  exigirPermissao('ESTORNO_AUTORIZAR'),
+  validarBodyObjeto,
+  async (req, res, next) => {
+    try {
+      const parsed = estornoVendaSchema.parse(req.body);
+      const estorno = await registrarEstornoVenda(req.usuarioId, parsed);
+      return res.status(201).json(estorno);
+    } catch (err) {
+      return next(err);
+    }
   }
-});
+);
 
 /* Crédito (Fiado) */
-router.get('/creditos', async (req, res, next) => {
+router.get('/creditos', async (_req, res, next) => {
   try {
     const dados = await listarCreditos();
-    res.json(dados);
+    return res.json(dados);
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
-router.put('/creditos', exigirPermissao('FIADO_LIMITE_ALTERAR'), async (req, res, next) => {
-  try {
-    const parsed = creditoSchema.parse(req.body);
-    const credito = await salvarCreditoCliente(req.usuarioId, parsed);
-    res.json(credito);
-  } catch (err) {
-    next(err);
+router.put(
+  '/creditos',
+  exigirPermissao('FIADO_LIMITE_ALTERAR'),
+  validarBodyObjeto,
+  async (req, res, next) => {
+    try {
+      const parsed = creditoSchema.parse(req.body);
+      const credito = await salvarCreditoCliente(req.usuarioId, parsed);
+      return res.json(credito);
+    } catch (err) {
+      return next(err);
+    }
   }
-});
+);
 
 export default router;

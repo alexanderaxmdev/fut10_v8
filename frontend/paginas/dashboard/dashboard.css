@@ -203,55 +203,6 @@ body.menu-mais-aberto {
   height: 22px;
 }
 
-/* Administração */
-.admin-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.admin-card {
-  background: var(--psg-white);
-  border: 1px solid var(--psg-border);
-  border-left: 3px solid var(--psg-navy-900);
-  border-radius: var(--raio-card);
-  padding: 13px 15px;
-  min-height: 60px;
-  text-decoration: none;
-  color: inherit;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  box-shadow: var(--shadow-sm);
-  transition: border-color var(--transition-fast), transform var(--transition-fast);
-}
-
-.admin-card strong {
-  display: block;
-  font-size: 0.91rem;
-  color: var(--psg-navy-900);
-}
-
-.admin-card span {
-  display: block;
-  font-size: 0.78rem;
-  color: var(--psg-text-muted);
-  margin-top: 2px;
-}
-
-.admin-card .seta {
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: var(--psg-gold);
-}
-
-.admin-card:hover {
-  border-color: var(--psg-gold);
-  border-left-color: var(--psg-red-600);
-  transform: translateY(-1px);
-}
-
 /* Barra inferior */
 .bottom-nav {
   position: fixed;
@@ -475,7 +426,6 @@ body.menu-mais-aberto {
 }
 
 .acao-tile:focus-visible,
-.admin-card:focus-visible,
 .sheet-item:focus-visible,
 .nav-item:focus-visible,
 .btn-atualizar:focus-visible,
@@ -491,7 +441,6 @@ body.menu-mais-aberto {
 
   .acao-tile:hover,
   .acao-tile:active,
-  .admin-card:hover,
   .sheet-item:hover {
     transform: none;
   }
@@ -507,12 +456,6 @@ body.menu-mais-aberto {
   .kpi-grid,
   .acoes-grid {
     grid-template-columns: repeat(4, 1fr);
-  }
-
-  .admin-lista {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 11px;
   }
 
   .bottom-nav {
