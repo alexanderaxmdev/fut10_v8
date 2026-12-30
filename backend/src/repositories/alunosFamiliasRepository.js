@@ -1,17 +1,63 @@
 import { pool, withAuditContext } from '../config/db.js';
 
+async function garantirResponsavelPrincipalUnico(client, alunoId, responsavelId, ativo, principal) {
+  if (!principal || !ativo) return;
+
+  // Serializa alterações de responsável principal por aluno para evitar corrida com uq_aluno_responsavel_principal
+  await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`aluno_principal:${alunoId}`]);
+
+  await client.query(
+    `
+    UPDATE public.aluno_responsavel
+       SET principal = false
+     WHERE aluno_id = $1
+       AND responsavel_id <> $2
+       AND principal = true
+    `,
+    [alunoId, responsavelId]
+  );
+}
+
 export async function buscarDadosBootstrap() {
   const [alunosRes, respRes, arRes, famRes, faRes] = await Promise.all([
     pool.query(`
-      SELECT a.*,
+      SELECT a.id,
+             a.nome_completo,
+             a.data_nascimento,
+             a.cpf,
+             a.foto_url,
+             a.endereco,
+             a.contato_emergencia,
+             a.telefone_emergencia,
+             a.informacoes_saude,
+             a.pe_dominante,
+             a.habilidade_estrelas,
+             a.status,
+             a.created_at,
+             a.updated_at,
              (public.desconto_irmaos(a.id) > 0) AS elegivel_desconto_irmao
         FROM public.aluno a
        ORDER BY a.nome_completo ASC
     `),
-    pool.query(`SELECT * FROM public.responsavel ORDER BY nome ASC`),
-    pool.query(`SELECT * FROM public.aluno_responsavel`),
-    pool.query(`SELECT * FROM public.familia ORDER BY nome ASC`),
-    pool.query(`SELECT * FROM public.familia_aluno`)
+    pool.query(`
+      SELECT id, nome, cpf, telefone, email, ativo, created_at, updated_at
+        FROM public.responsavel
+       ORDER BY nome ASC
+    `),
+    pool.query(`
+      SELECT aluno_id, responsavel_id, tipo_relacionamento,
+             responsavel_legal, responsavel_financeiro, principal, ativo, created_at
+        FROM public.aluno_responsavel
+    `),
+    pool.query(`
+      SELECT id, nome, created_at, updated_at
+        FROM public.familia
+       ORDER BY nome ASC
+    `),
+    pool.query(`
+      SELECT familia_id, aluno_id, ativo, created_at
+        FROM public.familia_aluno
+    `),
   ]);
 
   return {
@@ -19,7 +65,7 @@ export async function buscarDadosBootstrap() {
     responsaveis: respRes.rows,
     aluno_responsavel: arRes.rows,
     familias: famRes.rows,
-    familia_aluno: faRes.rows
+    familia_aluno: faRes.rows,
   };
 }
 
@@ -33,7 +79,9 @@ export async function inserirAluno(usuarioId, dados) {
         pe_dominante, habilidade_estrelas, status
       )
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
-      RETURNING *
+      RETURNING id, nome_completo, data_nascimento, cpf, foto_url, endereco,
+                contato_emergencia, telefone_emergencia, informacoes_saude,
+                pe_dominante, habilidade_estrelas, status, created_at, updated_at
       `,
       [
         dados.nome_completo,
@@ -46,7 +94,7 @@ export async function inserirAluno(usuarioId, dados) {
         dados.informacoes_saude,
         dados.pe_dominante ?? null,
         dados.habilidade_estrelas ?? null,
-        dados.status || 'ATIVO'
+        dados.status || 'ATIVO',
       ]
     );
 
@@ -65,12 +113,16 @@ export async function inserirAluno(usuarioId, dados) {
 
     if (dados.responsavel_vinculo?.responsavel_id) {
       const v = dados.responsavel_vinculo;
-      if (v.principal && v.ativo !== false) {
-        await client.query(
-          `UPDATE public.aluno_responsavel SET principal = false WHERE aluno_id = $1 AND principal = true`,
-          [aluno.id]
-        );
-      }
+      const ativo = v.ativo !== false;
+      const principal = Boolean(v.principal);
+
+      await garantirResponsavelPrincipalUnico(
+        client,
+        aluno.id,
+        v.responsavel_id,
+        ativo,
+        principal
+      );
 
       await client.query(
         `
@@ -92,8 +144,8 @@ export async function inserirAluno(usuarioId, dados) {
           v.tipo_relacionamento,
           Boolean(v.responsavel_legal),
           Boolean(v.responsavel_financeiro),
-          Boolean(v.principal),
-          v.ativo !== false
+          principal,
+          ativo,
         ]
       );
     }
@@ -119,7 +171,9 @@ export async function atualizarAluno(usuarioId, id, dados) {
              habilidade_estrelas = $10,
              status = $11
        WHERE id = $12
-       RETURNING *
+       RETURNING id, nome_completo, data_nascimento, cpf, foto_url, endereco,
+                 contato_emergencia, telefone_emergencia, informacoes_saude,
+                 pe_dominante, habilidade_estrelas, status, created_at, updated_at
       `,
       [
         dados.nome_completo,
@@ -133,7 +187,7 @@ export async function atualizarAluno(usuarioId, id, dados) {
         dados.pe_dominante ?? null,
         dados.habilidade_estrelas ?? null,
         dados.status || 'ATIVO',
-        id
+        id,
       ]
     );
     return res.rows[0] || null;
@@ -141,6 +195,14 @@ export async function atualizarAluno(usuarioId, id, dados) {
 }
 
 export async function buscarFichaComplementar(alunoId) {
+  const alunoRes = await pool.query(
+    `SELECT id FROM public.aluno WHERE id = $1`,
+    [alunoId]
+  );
+  if (alunoRes.rowCount === 0) {
+    return null;
+  }
+
   const [matRes, descRes, mensRes, alertaRes] = await Promise.all([
     pool.query(
       `
@@ -165,14 +227,14 @@ export async function buscarFichaComplementar(alunoId) {
     pool.query(
       `SELECT EXISTS (SELECT 1 FROM public.alerta_abandono WHERE aluno_id = $1 AND ativo = true) AS ativo`,
       [alunoId]
-    )
+    ),
   ]);
 
   return {
     matriculas: matRes.rows,
     desconto_irmaos_valor: Number(descRes.rows[0]?.valor ?? 0),
     mensalidades_pendentes: Number(mensRes.rows[0]?.total ?? 0),
-    alerta_abandono_ativo: Boolean(alertaRes.rows[0]?.ativo)
+    alerta_abandono_ativo: Boolean(alertaRes.rows[0]?.ativo),
   };
 }
 
@@ -182,7 +244,7 @@ export async function inserirResponsavel(usuarioId, dados) {
       `
       INSERT INTO public.responsavel (nome, cpf, telefone, email, ativo)
       VALUES ($1, $2, $3, $4, $5)
-      RETURNING *
+      RETURNING id, nome, cpf, telefone, email, ativo, created_at, updated_at
       `,
       [dados.nome, dados.cpf, dados.telefone, dados.email, dados.ativo !== false]
     );
@@ -197,7 +259,7 @@ export async function atualizarResponsavel(usuarioId, id, dados) {
       UPDATE public.responsavel
          SET nome = $1, cpf = $2, telefone = $3, email = $4, ativo = $5
        WHERE id = $6
-       RETURNING *
+       RETURNING id, nome, cpf, telefone, email, ativo, created_at, updated_at
       `,
       [dados.nome, dados.cpf, dados.telefone, dados.email, dados.ativo !== false, id]
     );
@@ -207,12 +269,16 @@ export async function atualizarResponsavel(usuarioId, id, dados) {
 
 export async function salvarVinculoAlunoResponsavel(usuarioId, dados) {
   return withAuditContext(usuarioId, async (client) => {
-    if (dados.principal && dados.ativo !== false) {
-      await client.query(
-        `UPDATE public.aluno_responsavel SET principal = false WHERE aluno_id = $1 AND principal = true`,
-        [dados.aluno_id]
-      );
-    }
+    const ativo = dados.ativo !== false;
+    const principal = Boolean(dados.principal);
+
+    await garantirResponsavelPrincipalUnico(
+      client,
+      dados.aluno_id,
+      dados.responsavel_id,
+      ativo,
+      principal
+    );
 
     const res = await client.query(
       `
@@ -227,7 +293,8 @@ export async function salvarVinculoAlunoResponsavel(usuarioId, dados) {
         responsavel_financeiro = EXCLUDED.responsavel_financeiro,
         principal = EXCLUDED.principal,
         ativo = EXCLUDED.ativo
-      RETURNING *
+      RETURNING aluno_id, responsavel_id, tipo_relacionamento,
+                responsavel_legal, responsavel_financeiro, principal, ativo, created_at
       `,
       [
         dados.aluno_id,
@@ -235,8 +302,8 @@ export async function salvarVinculoAlunoResponsavel(usuarioId, dados) {
         dados.tipo_relacionamento,
         Boolean(dados.responsavel_legal),
         Boolean(dados.responsavel_financeiro),
-        Boolean(dados.principal),
-        dados.ativo !== false
+        principal,
+        ativo,
       ]
     );
     return res.rows[0];
@@ -246,7 +313,7 @@ export async function salvarVinculoAlunoResponsavel(usuarioId, dados) {
 export async function inserirFamilia(usuarioId, nome) {
   return withAuditContext(usuarioId, async (client) => {
     const res = await client.query(
-      `INSERT INTO public.familia (nome) VALUES ($1) RETURNING *`,
+      `INSERT INTO public.familia (nome) VALUES ($1) RETURNING id, nome, created_at, updated_at`,
       [nome]
     );
     return res.rows[0];
@@ -256,7 +323,7 @@ export async function inserirFamilia(usuarioId, nome) {
 export async function atualizarFamilia(usuarioId, id, nome) {
   return withAuditContext(usuarioId, async (client) => {
     const res = await client.query(
-      `UPDATE public.familia SET nome = $1 WHERE id = $2 RETURNING *`,
+      `UPDATE public.familia SET nome = $1 WHERE id = $2 RETURNING id, nome, created_at, updated_at`,
       [nome, id]
     );
     return res.rows[0] || null;
@@ -270,7 +337,7 @@ export async function salvarVinculoFamiliaAluno(usuarioId, dados) {
       INSERT INTO public.familia_aluno (familia_id, aluno_id, ativo)
       VALUES ($1, $2, $3)
       ON CONFLICT (familia_id, aluno_id) DO UPDATE SET ativo = EXCLUDED.ativo
-      RETURNING *
+      RETURNING familia_id, aluno_id, ativo, created_at
       `,
       [dados.familia_id, dados.aluno_id, dados.ativo !== false]
     );

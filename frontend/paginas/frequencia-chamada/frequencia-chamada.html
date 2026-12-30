@@ -3,198 +3,256 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FUT10 — Frequência e Chamada</title>
-  <link rel="stylesheet" href="frequencia-chamada.css" />
+  <title>FUT10 • Frequência e Chamada</title>
+  <meta name="theme-color" content="#0b1f3a" />
+  <link rel="stylesheet" href="../../compartilhado/css/variaveis.css" />
+  <link rel="stylesheet" href="../../compartilhado/css/reset.css" />
+  <link rel="stylesheet" href="../../compartilhado/css/global-header.css" />
+  <link rel="stylesheet" href="./frequencia-chamada.css" />
 </head>
-<body>
-  <header class="topbar">
-    <div class="brand">
-      <img src="logo.png" alt="Brasão FUT 10" class="brand-logo" />
-      <div>
-        <h1>Frequência e Chamada</h1>
-        <p class="subtitle">Família 03 · <code>public.frequencia</code> e <code>public.alerta_abandono</code></p>
+<body class="fut10-app">
+  <div class="app-shell">
+    <div class="psg-faixa-topo" aria-hidden="true"></div>
+
+    <header class="app-header">
+      <div class="app-marca">
+        <img
+          src="../../compartilhado/imagens/logo/logo.png"
+          alt="Escudo FUT 10"
+          class="app-logo"
+        />
+        <div class="app-marca-texto">
+          <span class="app-subtitulo">FUT 10 • ESCOLINHA</span>
+          <h1 class="app-titulo" id="subpageTitle">Chamada e Justificativas</h1>
+        </div>
       </div>
-    </div>
 
-    <div class="session-bar">
-      <label class="field-inline">
-        <span>Perfil ativo</span>
-        <select id="perfilSelect">
-          <option value="ADMIN">ADMIN (FALTA_APROVAR + qualquer data)</option>
-          <option value="PROFESSOR">PROFESSOR (mesmo dia)</option>
-          <option value="OPERADOR">OPERADOR (conforme permissões)</option>
-        </select>
-      </label>
-      <label class="field-inline">
-        <span>Usuário ID (UUID)</span>
-        <input id="usuarioIdInput" type="text" placeholder="00000000-0000-0000-0000-000000000000" />
-      </label>
-    </div>
-  </header>
+      <div class="header-actions">
+        <button
+          type="button"
+          class="header-btn"
+          id="btnAtualizarModulo"
+          title="Recarregar dados do servidor"
+        >
+          Atualizar
+        </button>
+        <a href="../dashboard/dashboard.html" class="header-btn header-btn--painel">
+          Painel
+        </a>
+      </div>
+    </header>
 
-  <main class="container">
-    <nav class="subtabs" role="tablist" aria-label="Subtelas de Frequência">
-      <button class="subtab active" role="tab" aria-selected="true" data-tab="chamada">
-        1. Chamada &amp; Justificativas
+    <nav class="subnav" aria-label="Subpáginas de Frequência e Chamada">
+      <button type="button" class="subnav-btn is-active" data-subpage="chamada">
+        Chamada
       </button>
-      <button class="subtab" role="tab" aria-selected="false" data-tab="aprovacao">
-        2. Aprovação de Faltas <span id="badgePendentes" class="badge">0</span>
+      <button type="button" class="subnav-btn" data-subpage="aprovacao">
+        Aprovação <span id="badgePendentes" class="subnav-badge">0</span>
       </button>
-      <button class="subtab" role="tab" aria-selected="false" data-tab="historico-alertas">
-        3. Histórico &amp; Alertas de Abandono
+      <button type="button" class="subnav-btn" data-subpage="historico-alertas">
+        Histórico e Alertas
       </button>
     </nav>
 
-    <div id="feedbackBanner" class="banner hidden" role="status" aria-live="polite"></div>
+    <div id="feedbackBanner" class="feedback-banner is-hidden" role="alert" aria-live="polite"></div>
 
-    <!-- SUBTELA 1: CHAMADA E JUSTIFICATIVAS -->
-    <section id="tab-chamada" class="subpanel active" role="tabpanel">
-      <div class="toolbar card">
-        <div class="grid-4">
-          <label class="field">
-            <span>Turma (<code>turma_id</code>)</span>
-            <select id="chamadaTurma"></select>
-          </label>
-          <label class="field">
-            <span>Data da chamada (<code>data_chamada</code>)</span>
-            <input id="chamadaData" type="date" />
-          </label>
-          <label class="field">
-            <span>Filtro rápido</span>
-            <input id="chamadaBusca" type="search" placeholder="Buscar aluno..." />
-          </label>
-          <div class="actions-end">
-            <button id="btnCarregarChamada" type="button" class="btn btn-secondary">Carregar chamada</button>
-            <button id="btnSalvarChamada" type="button" class="btn btn-primary">Salvar chamada</button>
+    <main class="main-content">
+      <!-- SUBPÁGINA 1: CHAMADA E JUSTIFICATIVAS -->
+      <section id="subpage-chamada" class="subpage is-active" aria-labelledby="subpageTitle">
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <span class="kpi-label">Presentes</span>
+            <strong class="kpi-value" id="kpiPresentes">0</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Ausentes</span>
+            <strong class="kpi-value" id="kpiAusentes">0</strong>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Justificadas</span>
+            <strong class="kpi-value" id="kpiJustificadas">0</strong>
+          </article>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Chamada da Turma</h2>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="chamadaTurma">Turma</label>
+              <select id="chamadaTurma"></select>
+            </div>
+            <div class="field-group">
+              <label for="chamadaData">Data da chamada</label>
+              <input id="chamadaData" type="date" />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="chamadaBusca">Buscar aluno</label>
+            <input id="chamadaBusca" type="search" placeholder="Ex.: Lucas" autocomplete="off" />
+          </div>
+
+          <div class="form-actions">
+            <button id="btnCarregarChamada" type="button" class="btn btn-secondary">Carregar</button>
+            <button id="btnSalvarChamada" type="button" class="btn btn-accent">Salvar Chamada</button>
+          </div>
+
+          <p id="regraDataHint" class="helper-note" style="margin-top: 10px;"></p>
+        </div>
+
+        <div id="resumoChamada" class="item-meta" style="margin-bottom: 10px;"></div>
+
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table id="tabelaChamada">
+              <thead>
+                <tr>
+                  <th>Aluno</th>
+                  <th>Matrícula</th>
+                  <th>Status</th>
+                  <th>Justificativa</th>
+                  <th>Documento</th>
+                  <th>Aprovação</th>
+                </tr>
+              </thead>
+              <tbody id="chamadaTbody"></tbody>
+            </table>
           </div>
         </div>
-        <p id="regraDataHint" class="hint"></p>
-      </div>
+      </section>
 
-      <div class="summary-strip" id="resumoChamada"></div>
+      <!-- SUBPÁGINA 2: APROVAÇÃO DE FALTAS -->
+      <section id="subpage-aprovacao" class="subpage">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Aprovação de Justificativas</h2>
+            </div>
+          </div>
 
-      <div class="card table-wrap">
-        <table id="tabelaChamada">
-          <thead>
-            <tr>
-              <th>Aluno</th>
-              <th>Matrícula</th>
-              <th>Status (<code>status_frequencia</code>)</th>
-              <th>Justificativa</th>
-              <th>Documento URL</th>
-              <th>Aprovação</th>
-            </tr>
-          </thead>
-          <tbody id="chamadaTbody"></tbody>
-        </table>
-      </div>
-    </section>
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="aprovacaoTurma">Turma</label>
+              <select id="aprovacaoTurma"></select>
+            </div>
+            <div class="field-group">
+              <label for="aprovacaoFiltro">Situação</label>
+              <select id="aprovacaoFiltro">
+                <option value="PENDENTES">Pendentes</option>
+                <option value="APROVADAS">Aprovadas</option>
+                <option value="TODAS">Todas justificadas</option>
+              </select>
+            </div>
+          </div>
 
-    <!-- SUBTELA 2: APROVAÇÃO DE FALTAS JUSTIFICADAS -->
-    <section id="tab-aprovacao" class="subpanel" role="tabpanel">
-      <div class="toolbar card">
-        <div class="grid-3">
-          <label class="field">
-            <span>Turma</span>
-            <select id="aprovacaoTurma"></select>
-          </label>
-          <label class="field">
-            <span>Situação da aprovação</span>
-            <select id="aprovacaoFiltro">
-              <option value="PENDENTES">Pendentes (aprovada_por IS NULL)</option>
-              <option value="APROVADAS">Aprovadas</option>
-              <option value="TODAS">Todas justificadas</option>
-            </select>
-          </label>
-          <div class="actions-end">
-            <button id="btnAtualizarAprovacoes" type="button" class="btn btn-secondary">Atualizar lista</button>
+          <div class="form-actions">
+            <button id="btnAtualizarAprovacoes" type="button" class="btn btn-primary">Atualizar Lista</button>
           </div>
         </div>
-      </div>
 
-      <div class="card table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Data</th>
-              <th>Turma</th>
-              <th>Aluno</th>
-              <th>Justificativa</th>
-              <th>Documento</th>
-              <th>Status aprovação</th>
-              <th>Ações</th>
-            </tr>
-          </thead>
-          <tbody id="aprovacaoTbody"></tbody>
-        </table>
-      </div>
-    </section>
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Turma</th>
+                  <th>Aluno</th>
+                  <th>Justificativa</th>
+                  <th>Doc</th>
+                  <th>Status</th>
+                  <th>Ação</th>
+                </tr>
+              </thead>
+              <tbody id="aprovacaoTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
-    <!-- SUBTELA 3: HISTÓRICO & ALERTAS DE ABANDONO -->
-    <section id="tab-historico-alertas" class="subpanel" role="tabpanel">
-      <div class="toolbar card">
-        <div class="grid-4">
-          <label class="field">
-            <span>Aluno</span>
+      <!-- SUBPÁGINA 3: HISTÓRICO & ALERTAS DE ABANDONO -->
+      <section id="subpage-historico-alertas" class="subpage">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Consulta de Histórico e Alertas</h2>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="histAluno">Aluno</label>
             <select id="histAluno"></select>
-          </label>
-          <label class="field">
-            <span>De</span>
-            <input id="histInicio" type="date" />
-          </label>
-          <label class="field">
-            <span>Até</span>
-            <input id="histFim" type="date" />
-          </label>
-          <div class="actions-end">
-            <button id="btnFiltrarHistorico" type="button" class="btn btn-secondary">Consultar histórico</button>
-            <button id="btnVerificarAlertas" type="button" class="btn btn-primary">Verificar Faltas</button>
+          </div>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="histInicio">De</label>
+              <input id="histInicio" type="date" />
+            </div>
+            <div class="field-group">
+              <label for="histFim">Até</label>
+              <input id="histFim" type="date" />
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button id="btnFiltrarHistorico" type="button" class="btn btn-secondary">Consultar Histórico</button>
+            <button id="btnVerificarAlertas" type="button" class="btn btn-accent">Verificar Faltas</button>
           </div>
         </div>
-      </div>
 
-      <div class="card table-wrap">
-        <div class="card-header">
-          <h2>Histórico de Frequência (<code>public.frequencia</code>)</h2>
+        <div class="card table-card">
+          <div class="card-header">
+            <h3>Histórico de Frequência</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Turma</th>
+                  <th>Status</th>
+                  <th>Justificativa</th>
+                  <th>Aprovada em</th>
+                </tr>
+              </thead>
+              <tbody id="historicoTbody"></tbody>
+            </table>
+          </div>
         </div>
-        <table>
-          <thead>
-            <tr>
-              <th>Data</th>
-              <th>Turma</th>
-              <th>Status</th>
-              <th>Justificativa</th>
-              <th>Aprovada em</th>
-            </tr>
-          </thead>
-          <tbody id="historicoTbody"></tbody>
-        </table>
-      </div>
 
-      <div class="card table-wrap">
-        <div class="card-header">
-          <h2>Alertas de Abandono (<code>public.alerta_abandono</code>)</h2>
-          <label class="field-inline">
-            <input id="somenteAlertasAtivos" type="checkbox" checked />
-            <span>Somente ativos</span>
-          </label>
+        <div class="card table-card">
+          <div class="card-header">
+            <h3>Alertas de Abandono</h3>
+            <label class="checkbox-item">
+              <input id="somenteAlertasAtivos" type="checkbox" checked />
+              <span>Somente ativos</span>
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Aluno</th>
+                  <th>Faltas</th>
+                  <th>Última falta</th>
+                  <th>Estado</th>
+                  <th>Resolução</th>
+                </tr>
+              </thead>
+              <tbody id="alertasTbody"></tbody>
+            </table>
+          </div>
         </div>
-        <table>
-          <thead>
-            <tr>
-              <th>Aluno</th>
-              <th>Faltas consecutivas</th>
-              <th>Última falta</th>
-              <th>Estado</th>
-              <th>Resolução</th>
-            </tr>
-          </thead>
-          <tbody id="alertasTbody"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
+      </section>
+    </main>
+  </div>
 
-  <script src="frequencia-chamada.js"></script>
+  <script type="module" src="./frequencia-chamada.js"></script>
 </body>
 </html>

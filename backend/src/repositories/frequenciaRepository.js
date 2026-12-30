@@ -1,7 +1,25 @@
 // src/repositories/frequenciaRepository.js
 import { pool, withAuditContext } from '../config/db.js';
 
+const FILTROS_VALIDOS = new Set(['PENDENTES', 'APROVADAS', 'TODAS']);
+
+function sanitizarDocumentoUrl(valor) {
+  if (typeof valor !== 'string') return null;
+  const limpo = valor.trim();
+  if (!limpo) return null;
+  if (/^(javascript|data|vbscript):/i.test(limpo)) {
+    const err = new Error('URL de documento inválida.');
+    err.statusCode = 422;
+    throw err;
+  }
+  return limpo;
+}
+
 export default function criarFrequenciaRepository(dbPool = pool) {
+  if (!dbPool || typeof dbPool.query !== 'function') {
+    throw new Error('dbPool inválido em criarFrequenciaRepository.');
+  }
+
   async function listarChamadaPorTurmaEData(turmaId, dataChamada) {
     const sql = `
       SELECT
@@ -36,8 +54,9 @@ export default function criarFrequenciaRepository(dbPool = pool) {
     return withAuditContext(usuarioId, async (client) => {
       const resultados = [];
       for (const item of itens) {
-        const justificativa = item.justificativa?.trim() || null;
-        const documentoUrl = item.documento_url?.trim() || null;
+        const justificativa =
+          item.status === 'JUSTIFICADA' ? item.justificativa?.trim() || null : null;
+        const documentoUrl = sanitizarDocumentoUrl(item.documento_url);
 
         const sql = `
           INSERT INTO public.frequencia (
@@ -49,6 +68,18 @@ export default function criarFrequenciaRepository(dbPool = pool) {
             status = EXCLUDED.status,
             justificativa = EXCLUDED.justificativa,
             documento_url = EXCLUDED.documento_url,
+            aprovada_por = CASE
+              WHEN EXCLUDED.status = 'JUSTIFICADA'
+               AND public.frequencia.status = 'JUSTIFICADA'
+              THEN public.frequencia.aprovada_por
+              ELSE NULL
+            END,
+            aprovada_em = CASE
+              WHEN EXCLUDED.status = 'JUSTIFICADA'
+               AND public.frequencia.status = 'JUSTIFICADA'
+              THEN public.frequencia.aprovada_em
+              ELSE NULL
+            END,
             usuario_id = EXCLUDED.usuario_id
           RETURNING *;
         `;
@@ -68,6 +99,10 @@ export default function criarFrequenciaRepository(dbPool = pool) {
   }
 
   async function listarJustificativas({ turmaId, filtro }) {
+    const filtroNorm = FILTROS_VALIDOS.has(String(filtro || '').toUpperCase())
+      ? String(filtro).toUpperCase()
+      : 'PENDENTES';
+
     const condicoes = [`f.status = 'JUSTIFICADA'`];
     const params = [];
 
@@ -76,9 +111,9 @@ export default function criarFrequenciaRepository(dbPool = pool) {
       condicoes.push(`f.turma_id = $${params.length}::uuid`);
     }
 
-    if (filtro === 'PENDENTES') {
+    if (filtroNorm === 'PENDENTES') {
       condicoes.push(`f.aprovada_por IS NULL`);
-    } else if (filtro === 'APROVADAS') {
+    } else if (filtroNorm === 'APROVADAS') {
       condicoes.push(`f.aprovada_por IS NOT NULL`);
     }
 

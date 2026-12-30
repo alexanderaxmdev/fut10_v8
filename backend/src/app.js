@@ -23,8 +23,12 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.disable('x-powered-by');
 
-const origensPermitidas = (process.env.CORS_ORIGINS || 'http://localhost:3000,http://127.0.0.1:5500,http://localhost:5500')
+const origensPermitidas = (
+  process.env.CORS_ORIGINS ||
+  'http://localhost:3000,http://127.0.0.1:5500,http://localhost:5500'
+)
   .split(',')
   .map((origem) => origem.trim())
   .filter(Boolean);
@@ -35,7 +39,10 @@ app.use(
       if (!origem || origensPermitidas.includes(origem)) {
         return callback(null, true);
       }
-      return callback(new Error('Origem não permitida pelo CORS.'));
+      const err = new Error('Origem não permitida pelo CORS.');
+      err.statusCode = 403;
+      err.publicMessage = 'Origem não permitida pelo CORS.';
+      return callback(err);
     },
     credentials: true,
   })
@@ -64,38 +71,93 @@ const frequenciaController = criarFrequenciaController(frequenciaService);
 app.use('/api/frequencia', autenticarToken, criarFrequenciaRoutes(frequenciaController));
 
 // Rota de saúde simples para testar se o servidor está no ar
-app.get('/api/health', (req, res) => {
+app.get('/api/health', (_req, res) => {
   res.json({ ok: true, sistema: 'FUT10' });
 });
 
+// 404 explícito para rotas de API inexistentes
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: 'Rota não encontrada.', mensagem: 'Rota não encontrada.' });
+});
+
+function traduzirIssueZod(issue) {
+  const campo = issue?.path?.length ? issue.path.join('.') : 'corpo';
+  const msg = String(issue?.message || '');
+
+  if (issue?.code === 'invalid_type') {
+    if (issue.received === 'undefined' || msg === 'Required') {
+      return `Campo obrigatório ausente: ${campo}.`;
+    }
+    return `Tipo inválido para o campo ${campo}.`;
+  }
+  if (issue?.code === 'unrecognized_keys') {
+    const chaves = Array.isArray(issue.keys) ? issue.keys.join(', ') : 'desconhecidos';
+    return `Campos não permitidos: ${chaves}.`;
+  }
+  if (issue?.code === 'too_small') {
+    return msg && msg !== 'Required' ? msg : `Valor muito curto ou baixo em ${campo}.`;
+  }
+  if (issue?.code === 'too_big') {
+    return msg || `Valor muito longo ou alto em ${campo}.`;
+  }
+  if (issue?.code === 'invalid_enum_value') {
+    return `Valor inválido para o campo ${campo}.`;
+  }
+  if (/^required$/i.test(msg)) {
+    return `Campo obrigatório ausente: ${campo}.`;
+  }
+  return msg || `Valor inválido em ${campo}.`;
+}
+
 // Tratamento de erros de validação, banco e servidor
-app.use((err, req, res, next) => {
+app.use((err, _req, res, next) => {
+  if (res.headersSent) {
+    return next(err);
+  }
+  if (err?.type === 'entity.parse.failed') {
+    const msg = 'JSON malformado no corpo da requisição.';
+    return res.status(400).json({ error: msg, mensagem: msg });
+  }
   if (err instanceof ZodError) {
-    const detalhes = err.issues.map((i) => ({ campo: i.path.join('.'), mensagem: i.message }));
-    return res.status(400).json({ error: 'Dados inválidos.', mensagem: 'Dados inválidos.', detalhes });
+    const detalhes = err.issues.map((i) => ({
+      campo: i.path.join('.'),
+      mensagem: traduzirIssueZod(i),
+    }));
+    const resumo = detalhes[0]?.mensagem || 'Dados inválidos.';
+    return res.status(422).json({ error: resumo, mensagem: resumo, detalhes });
   }
   if (err?.code === 'P0001') {
-    return res.status(422).json({ error: err.message, mensagem: err.message });
+    const msg = String(err.message || 'Regra de negócio violada.');
+    const status = /permiss[aã]o|autoriz/i.test(msg) ? 403 : 422;
+    return res.status(status).json({ error: msg, mensagem: msg });
   }
-  const statusHttp = err?.statusCode || err?.status;
-  if (statusHttp) {
-    const msg = err.mensagem || err.message || 'Erro na requisição.';
+  const statusHttp = Number(err?.statusCode || err?.status);
+  if (statusHttp >= 400 && statusHttp < 500) {
+    const msg =
+      err?.publicMessage ||
+      (err?.expose ? err?.mensagem || err?.message : null) ||
+      'Erro na requisição.';
     return res.status(statusHttp).json({ error: msg, mensagem: msg });
   }
   if (err?.code === '23505') {
-    const msg = 'Registro duplicado no banco (verifique se o CPF ou data já está cadastrada).';
+    const msg = 'Registro duplicado no banco (verifique se já existe um cadastro igual).';
     return res.status(409).json({ error: msg, mensagem: msg });
   }
   if (err?.code === '23503') {
-    const msg = 'Referência inválida no banco (registro vinculado não encontrado).';
+    const msg = 'Referência inválida ou registro vinculado em uso.';
     return res.status(400).json({ error: msg, mensagem: msg });
   }
   if (err?.code === '23514' || err?.code === '22P02') {
-    const msg = err.message || 'Dados inválidos segundo as regras do banco.';
+    const msg =
+      err?.code === '22P02'
+        ? 'Formato de parâmetro inválido.'
+        : 'Dados inválidos segundo as regras do banco.';
     return res.status(400).json({ error: msg, mensagem: msg });
   }
   console.error('Erro no servidor:', err);
-  res.status(500).json({ error: 'Erro interno no servidor.', mensagem: 'Erro interno no servidor.' });
+  return res
+    .status(500)
+    .json({ error: 'Erro interno no servidor.', mensagem: 'Erro interno no servidor.' });
 });
 
 export default app;
